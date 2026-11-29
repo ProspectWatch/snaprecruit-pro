@@ -1342,7 +1342,8 @@ import {render as renderClaimProfile, VERSION as CLAIM_DM_VERSION} from '/js/pw-
     var diff=(body&&body.proposal&&body.proposal.diff)||[];
     var snap=(body&&body.snapchat)||'';
     if(snap&&String(a.snap_handle||'').toLowerCase()===snap)snap='';
-    var notes=((body&&body.facts)||[]).map(function(f){return '<p class="scNote'+(f.warn?' warn':'')+'">'+esc(f.label)+': '+esc(f.value)+'. '+esc(f.note)+'</p>'}).join('')
+    // CEO 2026-11-29: a different name never blocks the scan; one neutral line says what the screenshot shows.
+    var notes=(body&&body.name_note?'<p class="scNote" data-name-note>'+esc(body.name_note)+'</p>':'')+((body&&body.facts)||[]).map(function(f){return '<p class="scNote'+(f.warn?' warn':'')+'">'+esc(f.label)+': '+esc(f.value)+'. '+esc(f.note)+'</p>'}).join('')
       +(!diff.length&&body&&body.note?'<p class="scNote">'+esc(body.note)+'</p>':'');
     if(!diff.length&&!snap&&!notes)return;
     pendingScan={athlete:a,queueId:body.proposal?body.proposal.id:null,diff:diff,snapchat:snap};
