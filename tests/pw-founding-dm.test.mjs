@@ -15,7 +15,7 @@ const label = (s) => ({ volleyball: 'Volleyball', lacrosse: 'Lacrosse' })[s] || 
 
 test('v1.7 volleyball DM: the GENERAL Founding DM word for word, with the name-reveal link and no STOP footer', () => {
   const dm = buildClaimDm(vb, label);
-  assert.equal(FOUNDING_DM_TEMPLATE_VERSION, 'pw-founding-dm/2026-11-16.v1.9');
+  assert.equal(FOUNDING_DM_TEMPLATE_VERSION, 'pw-founding-dm/2026-11-29.v1.10');
   assert.equal(dm, [
     "Hey Abby, it's Stephanie from Prospect Watch.",
     '',
@@ -24,9 +24,10 @@ test('v1.7 volleyball DM: the GENERAL Founding DM word for word, with the name-r
     "• Compare your high school season with D1 players' high school seasons at your position and grade",
     '• See the players listed at your position at each school, with public commitments shown separately',
     '• Research every D1 volleyball program, check which offer your majors and build your list',
-    // The admissions line drops first: with the full enrichment link it would pass 1,000.
+    // v1.10: the shorter PW Verified line leaves room for the admissions line again.
+    '• See admissions details where schools publish them: deadlines, GPA and SAT and ACT ranges',
     '• Get a Recruiting Roadmap with your next steps',
-    '• Get PW Verified and show coaches you are serious about playing NCAA volleyball',
+    '• Get PW Verified: a staff review that confirms your profile is accurate',
     '',
     'Claim your profile and view your Founding Athlete membership offer:',
     INVITE,
@@ -61,7 +62,7 @@ test('every DM fits Instagram (1,000 characters) in the longest case; feature li
   }
   const ranked = buildClaimDmDetailed({ ...long, sport: 'volleyball', fw_dm_rank: 100 }, label);
   assert.equal(ranked.variant, 'RANKED');
-  assert.equal(ranked.version, 'pw-founding-dm/2026-11-16.v1.9');
+  assert.equal(ranked.version, 'pw-founding-dm/2026-11-29.v1.10');
   assert.ok(ranked.features.includes('comparison') && ranked.features.includes('schoolIntel'));
   assert.equal(DM_FEATURES.length, 6);
 });

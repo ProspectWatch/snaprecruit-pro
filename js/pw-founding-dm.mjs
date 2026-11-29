@@ -120,7 +120,7 @@ export const DM_MAX_CHARS = 1000;
 // offer:" (drops "free" and "optional" from the 2026-11-15 wording, by his
 // own instruction). Final by CEO "merge as written" 2026-11-16; the Verified
 // line drops "if approved". Deviations recorded in STEPH-OUTREACH 4c.
-export const FOUNDING_DM_TEMPLATE_VERSION = 'pw-founding-dm/2026-11-16.v1.9';
+export const FOUNDING_DM_TEMPLATE_VERSION = 'pw-founding-dm/2026-11-29.v1.10';
 // Kept exported for older callers; no longer part of any DM since v1.7.
 export const DM_STOP_LINE = 'Reply STOP to stop our marketing messages on Instagram and email. Account and security messages may continue.';
 export const DM_SENDER_FOOTER = 'Stephanie, on behalf of Prospect Watch, 2248 Broadway #1314, New York, NY 10024\nverified.prospect-watch.com/trust';
@@ -136,7 +136,7 @@ export const DM_FEATURES = Object.freeze([
   Object.freeze({ feature: 'findSchools', drop: 4, line: '• Research every D1 volleyball program, check which offer your majors and build your list' }),
   Object.freeze({ feature: 'admissions', drop: 1, line: '• See admissions details where schools publish them: deadlines, GPA and SAT and ACT ranges' }),
   ...(DM_INCLUDE_ROADMAP ? [Object.freeze({ feature: 'roadmap', drop: 3, line: '• Get a Recruiting Roadmap with your next steps' })] : []),
-  Object.freeze({ feature: 'verified', drop: 2, line: '• Get PW Verified and show coaches you are serious about playing NCAA volleyball' }),
+  Object.freeze({ feature: 'verified', drop: 2, line: '• Get PW Verified: a staff review that confirms your profile is accurate' }),
 ]);
 const bodyWith = (lines) => `${DM_INTRO}\n\n${lines.map((f) => f.line).join('\n')}\n\nClaim your profile and view your Founding Athlete membership offer:\n{personalLink}\n\n${DM_QUESTIONS}`;
 const DM_BODY = bodyWith(DM_FEATURES);
@@ -259,7 +259,7 @@ export function buildClaimDm(a, sportLabel = (s) => s) {
 // lib/foundingDm.js renderTwoStepMessage1Detailed / renderTwoStepMessage2; the
 // parity fixture (tests/founding-dm-parity.json, twoStep) holds every case.
 // Message 1: personal, NO link, no price; built only from her record.
-export const TWO_STEP_DM_VERSION = 'pw-two-step-dm/2026-11-17.v1';
+export const TWO_STEP_DM_VERSION = 'pw-two-step-dm/2026-11-29.v2';
 export const TWO_STEP_MSG1_MAX = 450;
 const TWO_STEP_POSITION_WORDS = Object.freeze([
   ['outside hitter', /^(oh|outside|outside hitter|lh|left side)$/],
@@ -318,7 +318,7 @@ export const renderTwoStepMessage1 = (args = {}) => renderTwoStepMessage1Detaile
 export function renderTwoStepMessage2({ shortLink: link } = {}) {
   const l = String(link || '').trim();
   if (!/^https:\/\/\S+$/.test(l)) return null;
-  return `Here you go: ${l}\n\nClaim your profile to update your information, add your photo, film and stats, compare your high school season with D1 players at your position, and build your school list.\n\nYou're also invited as a Founding Athlete. Your parent can see the membership offer on the same page.\n\nQuestions? Reply here or email stephanie@prospect-watch.com`;
+  return `Here you go: ${l}\n\nClaim your profile to update your information and add your photo, film and stats. Membership adds Athlete Intelligence (your high school seasons beside D1 players' high school seasons) and school research to build your list.\n\nYou're also invited as a Founding Athlete. Your parent can see the membership offer on the same page.\n\nQuestions? Reply here or email stephanie@prospect-watch.com`;
 }
 /** Message 2's short link: the same /c/<code> invite page, ?s=2 for the two-step campaign. */
 export const twoStepShortLink = (id) => { const l = shortLink(id); return l ? `${l}?s=2` : ''; };
