@@ -133,6 +133,23 @@
 .mpNote{margin:0 0 4px;font-size:11px;color:var(--ms-muted);text-align:center}
 .mpNote.auto{color:var(--ms-gold-bright)}
 .efield2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.cpChosen{display:flex;gap:10px;align-items:center;padding:10px;border-radius:11px;border:1px solid var(--ms-gold);background:var(--ms-well)}
+.cpChosen.inList{border-color:#3FB37F}
+.cpLogo{width:36px;height:36px;flex:none;border-radius:8px;border:1px dashed var(--ms-border);background:center/contain no-repeat}
+.cpLogo.has{border:0}
+.cpText{flex:1;min-width:0}
+.cpText b{display:block;font-size:14px;color:var(--ms-text);overflow-wrap:anywhere}
+.cpText span{display:block;font-size:11.5px;line-height:1.4;font-weight:600;color:var(--ms-gold-bright)}
+.cpChosen.inList .cpText span{color:#7FE0B0}
+.cpBtn{min-height:44px;padding:0 12px;border-radius:10px;border:1px solid var(--ms-border);background:transparent;color:var(--ms-text);font:700 11px var(--f-ui);letter-spacing:.08em;cursor:pointer}
+.cpWide{width:100%;margin-top:6px;text-align:left;letter-spacing:0;font-size:13px;font-weight:600}
+.cpRes{display:flex;gap:10px;align-items:center;width:100%;text-align:left;min-height:48px;padding:6px 10px;margin-top:6px;border-radius:10px;border:1px solid var(--ms-border);background:transparent;color:var(--ms-text);cursor:pointer}
+.cpRes img,.cpRes .cpNo{width:28px;height:28px;flex:none;object-fit:contain}
+.cpRes b{display:block;font-size:13.5px;overflow-wrap:anywhere}
+.cpRes small{display:block;font-size:11.5px;color:var(--ms-text-2,#C9D2DE)}
+.cpMsg{margin:6px 0 0;font-size:12.5px;color:var(--ms-text-2,#C9D2DE)}
+.cpMsg.err{color:#FFB4A8}
+.cpLink{margin-top:6px;min-height:44px;background:none;border:0;padding:0;color:var(--ms-gold-bright);font:600 12.5px var(--f-ui);text-decoration:underline;cursor:pointer}
 .editSaved{font-size:11px;color:var(--ms-success);margin:-4px 0 12px;display:none}
 .editSaved.show{display:block}
 .srow{display:flex;align-items:center;justify-content:space-between;gap:10px;background:var(--ms-well);border:1px solid var(--ms-border);border-radius:12px;padding:9px 9px 9px 13px;margin-bottom:8px}
@@ -322,7 +339,21 @@
       </div>
       <div class="efield"><label for="eSchool">School</label><input id="eSchool" type="text" maxlength="120"></div>
       <div class="efield"><label for="eClub">Club team</label><input id="eClub" type="text" maxlength="80"></div>
-      <div class="efield"><label for="eCommitSchool">Committed to</label><input id="eCommitSchool" type="text" maxlength="120" placeholder="Leave blank if not committed" list="commitSchoolList" autocomplete="off"><datalist id="commitSchoolList"></datalist></div>
+      <div class="efield"><label for="eCommitSearch">Committed to</label>
+        <input type="hidden" id="eCommitSchool">
+        <div class="cpChosen" id="eCommitChosen" hidden>
+          <span class="cpLogo" id="eCommitLogo" aria-hidden="true"></span>
+          <span class="cpText"><b id="eCommitName"></b><span id="eCommitState"></span></span>
+          <button type="button" class="cpBtn" id="eCommitChange">CHANGE</button>
+        </div>
+        <div id="eCommitPick">
+          <input id="eCommitSearch" type="text" maxlength="120" placeholder="Search our school list" autocomplete="off">
+          <div id="eCommitResults" role="listbox" aria-label="Schools in our list"></div>
+          <p class="cpMsg" id="eCommitMsg" hidden></p>
+          <button type="button" class="cpBtn cpWide" id="eCommitTyped" hidden></button>
+        </div>
+        <button type="button" class="cpLink" id="eCommitClear">Not committed</button>
+      </div>
       <div class="efield" id="eEmailWrap">
         <label for="eEmail">Email</label>
         <input id="eEmail" type="email" maxlength="120" placeholder="Public email from IG bio or recruiting profile">
@@ -391,7 +422,7 @@ import {holdText} from '/js/pw-founding-dm.mjs';
 import {render as renderClaimProfile, VERSION as CLAIM_DM_VERSION} from '/js/pw-claim-profile.mjs';
 (function(){
   var KEY='ms-hs-api-key';
-  var API_HOLD='/api/hs-contact-hold', API_SALES='/api/hs-sales-dm', API_OFFER='/api/hs-athlete-offer-sent', API_ATHLETES='/api/hs-athletes', API_SOCIALS='/api/hs-athlete-socials', API_PHOTO='/api/hs-athlete-photo', API_EDIT='/api/hs-athlete-edit', API_DUP='/api/hs-duplicate-tag';
+  var API_HOLD='/api/hs-contact-hold', API_SALES='/api/hs-sales-dm', API_OFFER='/api/hs-athlete-offer-sent', API_ATHLETES='/api/hs-athletes', API_COMMIT_SCHOOLS='/api/hs-commit-schools', API_SOCIALS='/api/hs-athlete-socials', API_PHOTO='/api/hs-athlete-photo', API_EDIT='/api/hs-athlete-edit', API_DUP='/api/hs-duplicate-tag';
   var pwStored=null;
   try{pwStored=localStorage.getItem(KEY)}catch(e){}
 
@@ -460,18 +491,70 @@ import {render as renderClaimProfile, VERSION as CLAIM_DM_VERSION} from '/js/pw-
     var o=document.createElement('option');o.value=y;o.textContent='Class of '+y;$('eGradYear').appendChild(o);
   });
 
-  // Committed-to suggestions: the ~960 schools with 10+ athletes already on
-  // file in MainStage's own database, so the same school always gets typed
-  // the same way instead of staff free-handing "USC" one time and "Southern
-  // Cal" the next. A suggest list, not a restriction -- free text still
-  // saves for any school not in it (transfers, JUCO, NAIA, international).
-  var COMMIT_SCHOOLS=["Abilene Christian", "Adams State", "Adelphi", "Adrian", "Agnes Scott", "Air Force", "Akron", "Alabama", "Alabama A&M", "Alabama State", "Alabama-Huntsville", "Alaska Anchorage", "Alaska Fairbanks", "Albany", "Albany State", "Albion", "Albright", "Alcorn State", "Alfred", "Alfred State", "Allegheny", "Allen University", "Alma", "Alvernia", "Alverno", "American", "American International", "Amherst", "Anderson", "Angelo State", "Arcadia", "Arizona State", "Arkansas State", "Arkansas Tech", "Arkansas-Fort Smith", "Arkansas-Monticello", "Arkansas-Pine Bluff", "Army", "Asbury", "Ashland", "Assumption", "Auburn", "Auburn Montgomery", "Augsburg", "Augusta", "Augustana", "Aurora", "Austin Peay", "Averett", "Azusa Pacific", "BYU", "Babson", "Baldwin Wallace", "Ball State", "Bard", "Barry", "Barton", "Baruch", "Bates", "Batten University", "Baylor", "Belhaven", "Bellarmine", "Belmont", "Belmont Abbey", "Beloit", "Bemidji State", "Benedict College", "Benedictine", "Bentley", "Berea College", "Berry", "Bethany", "Bethany Lutheran", "Bethel", "Bethune-Cookman", "Binghamton", "Biola", "Black Hills State", "Bloomsburg", "Bluefield State", "Boise State", "Boston College", "Boston University", "Bowdoin", "Bowie State", "Bowling Green", "Brandeis", "Brevard", "Bridgewater", "Brooklyn College", "Brown", "Bryant", "Bryn Mawr", "Bucknell", "Buena Vista", "Buffalo", "Buffalo State", "Butler", "CCNY", "CSU Pueblo", "CSUN", "Cairn", "Cal Baptist", "Cal Lutheran", "Cal Poly", "Cal Poly Humboldt", "Cal Poly Pomona", "Cal State Bakersfield", "Cal State Dominguez Hills", "Cal State East Bay", "Cal State Fullerton", "Cal State LA", "Cal State Monterey Bay", "Cal State San Bernardino", "Cal State San Marcos", "Caldwell", "California Baptist", "Caltech", "Calvin", "Cameron", "Campbell", "Capital", "Carleton", "Carroll", "Carthage", "Case Western Reserve", "Catawba", "Catholic", "Cedar Crest", "Cedarville", "Centenary", "Central", "Central Arkansas", "Central Michigan", "Central Missouri", "Central Oklahoma", "Central State", "Central Washington", "Centre", "Chadron State", "Chaminade", "Chapman", "Charleston", "Charleston (WV)", "Charleston Southern", "Charlotte", "Chatham", "Chattanooga", "Chestnut Hill", "Chicago State", "Chico State", "Chowan", "Christian Brothers", "Christopher Newport", "Cincinnati", "Citadel", "Claflin", "Claremont-Mudd-Scripps", "Clark", "Clark Atlanta", "Clarkson", "Clayton State", "Clemson", "Cleveland State", "Coast Guard", "Coastal Carolina", "Coe", "Colby", "Colby-Sawyer College", "Colgate", "Colorado", "Colorado Christian", "Colorado College", "Colorado Mesa", "Colorado Mines", "Colorado State", "Columbia", "Columbus State", "Concord", "Concordia Chicago", "Concordia Irvine", "Concordia University Texas", "Concordia Wisconsin", "Concordia-St. Paul", "Connecticut College", "Converse", "Coppin State", "Cornell", "Cornell College", "Covenant", "Creighton", "Crown", "D'Youville", "Daemen", "Dallas", "Dartmouth", "Davenport", "Davidson", "Davis & Elkins", "Dayton", "DePaul", "DePauw", "DeSales", "Dean College", "Delaware", "Delaware State", "Delaware Valley", "Delta State", "Denison", "Denver", "Detroit Mercy", "Dickinson", "Dominican (CA)", "Drake", "Drew", "Drexel", "Drury", "Duke", "Duquesne", "ETSU", "Earlham College", "East Carolina", "East Central", "East Stroudsburg", "East Texas A&M", "East Texas Baptist", "Eastern", "Eastern Connecticut", "Eastern Illinois", "Eastern Kentucky", "Eastern Mennonite", "Eastern Michigan", "Eastern New Mexico", "Eastern Washington", "Eckerd", "Edward Waters", "Elizabeth City State", "Elizabethtown", "Elmhurst", "Elmira", "Elon", "Embry-Riddle", "Emerson", "Emmanuel", "Emmanuel College", "Emory", "Emporia State", "Erskine", "Evansville", "FDU-Florham", "FIU", "Fairleigh Dickinson", "Fairmont State", "Farmingdale State", "Fayetteville State", "Felician", "Ferrum", "Findlay", "Flagler", "Florida", "Florida A&M", "Florida Atlantic", "Florida Gulf Coast", "Florida Southern", "Florida State", "Florida Tech", "Fordham", "Fort Hays State", "Fort Lewis", "Fort Valley State", "Francis Marion", "Franciscan", "Franklin & Marshall", "Franklin College", "Franklin Pierce", "Fresno Pacific", "Fresno State", "Frostburg State", "Furman", "Gallaudet", "Gannon", "Gardner-Webb", "Geneva", "George Fox", "George Washington", "Georgetown", "Georgia", "Georgia College", "Georgia Southern", "Georgia Southwestern", "Georgian Court", "Gettysburg", "Glenville State", "Goldey-Beacom", "Gonzaga", "Gordon", "Grambling State", "Grand Canyon", "Grand Valley State", "Green Bay", "Greensboro", "Greenville", "Grinnell", "Grove City", "Guilford", "Gustavus Adolphus", "Gwynedd Mercy", "Hamilton", "Hamline", "Hampton", "Hanover College", "Hardin-Simmons", "Harding", "Hartford", "Hartwick", "Harvard", "Haverford", "Hawaii Hilo", "Hawaii Pacific", "Heidelberg", "Henderson State", "Hendrix", "High Point", "Hilbert", "Hillsdale", "Hiram", "Hofstra", "Hollins", "Holy Cross", "Holy Family", "Hood", "Houghton", "Houston", "Houston Christian", "Howard", "Howard Payne", "Hunter", "Husson", "IU Indy", "IUP", "Idaho", "Idaho State", "Illinois", "Illinois College", "Illinois Springfield", "Illinois State", "Illinois Tech", "Illinois Wesleyan", "Immaculata", "Incarnate Word", "Indiana", "Indiana State", "Indianapolis", "Iowa", "Iowa State", "JWU Charlotte", "Jackson State", "Jacksonville", "Jacksonville State", "James Madison", "Jessup", "John Carroll", "John Jay", "Johns Hopkins", "Johnson & Wales (Providence)", "Johnson C. Smith", "Kalamazoo", "Kansas", "Kansas City", "Kansas State", "Kean", "Keene State", "Kent State", "Kentucky", "Kentucky State", "Kentucky Wesleyan", "Kenyon", "Keuka", "Keystone", "King", "King's", "Knox", "Kutztown", "LIU", "LMU", "LSU", "La Salle", "La Verne", "LaGrange", "Lafayette", "Lake Erie", "Lake Forest", "Lake Superior State", "Lakeland", "Lamar", "Lancaster Bible", "Lander", "Lane College", "Lawrence", "Le Moyne", "LeMoyne-Owen", "LeTourneau", "Lebanon Valley", "Lee", "Lees-McRae", "Lehigh", "Lehman", "Lenoir-Rhyne", "Lewis", "Lewis & Clark", "Liberty", "Lincoln (MO)", "Lincoln (PA)", "Lincoln Memorial", "Lindenwood", "Linfield", "Lipscomb", "Little Rock", "Livingstone", "Lock Haven", "Long Beach State", "Longwood", "Loras", "Louisiana", "Louisiana Tech", "Louisiana-Monroe", "Louisville", "Loyola Chicago", "Loyola Maryland", "Lubbock Christian", "Luther", "Lycoming", "Lynchburg", "Lynn", "Lyon", "MIT", "MSU Denver", "Macalester", "Maine", "Maine Maritime", "Malone", "Manchester University", "Manhattanville", "Mansfield", "Marian", "Marietta", "Marquette", "Marshall", "Martin Luther", "Mary Baldwin", "Mary Hardin-Baylor", "Mary Washington", "Maryland", "Maryland Eastern Shore", "Marymount", "Maryville", "Maryville (MO)", "Marywood", "McDaniel", "McKendree", "McMurry", "McNeese", "Medgar Evers", "Memphis", "Menlo College", "Mercer", "Merchant Marine", "Mercy", "Mercyhurst", "Meredith", "Messiah", "Methodist", "Miami", "Miami (OH)", "Michigan", "Michigan State", "Michigan Tech", "Middle Georgia State", "Middle Tennessee", "Middlebury", "Midwestern State", "Miles College", "Millikin", "Millsaps", "Milwaukee", "Minnesota", "Minnesota Crookston", "Minnesota Duluth", "Minnesota Morris", "Minnesota State", "Minnesota State Moorhead", "Minot State", "Misericordia", "Mississippi College", "Mississippi State", "Mississippi University for Women", "Mississippi Valley State", "Missouri", "Missouri S&T", "Missouri Southern", "Missouri State", "Missouri Western", "Missouri-St. Louis", "Molloy", "Monmouth", "Montana", "Montana State", "Montana State Billings", "Montevallo", "Morehead State", "Morgan State", "Mount Aloysius", "Mount Olive", "Mount Saint Mary (NY)", "Mount Saint Vincent", "Mount St. Joseph University", "Mount Union", "Muhlenberg", "Murray State", "N.C. Wesleyan", "NC A&T", "NC State", "NJIT", "NYU", "Navy", "Nazareth", "Nebraska", "Nebraska Kearney", "Nebraska Wesleyan", "Neumann", "New England College", "New Hampshire", "New Haven", "New Mexico", "New Mexico Highlands", "New Orleans", "Newberry", "Newman", "Nicholls", "Nichols", "Norfolk State", "North Alabama", "North Carolina", "North Carolina Central", "North Central", "North Dakota", "North Dakota State", "North Florida", "North Georgia", "North Greenville", "North Park", "North Texas", "Northeastern", "Northeastern State", "Northern Arizona", "Northern Colorado", "Northern Illinois", "Northern Iowa", "Northern Kentucky", "Northern Michigan", "Northern State", "Northwest Missouri State", "Northwest Nazarene", "Northwestern", "Northwestern (St. Paul)", "Northwestern Oklahoma State", "Northwestern State", "Norwich University", "Notre Dame", "Notre Dame (MD)", "Nova Southeastern", "Oakland", "Oberlin", "Occidental", "Oglethorpe", "Ohio", "Ohio Dominican", "Ohio State", "Ohio Wesleyan", "Oklahoma", "Oklahoma Baptist", "Oklahoma Christian", "Oklahoma State", "Old Dominion", "Ole Miss", "Omaha", "Oral Roberts", "Oregon", "Oregon State", "Otterbein", "Ouachita Baptist", "Ozarks", "Pace", "Pacific", "Pacific Lutheran", "Palm Beach Atlantic", "Penn", "Penn College", "Penn State", "Penn State Abington", "Penn State Berks", "Penn State Harrisburg", "PennWest California", "PennWest Clarion", "PennWest Edinboro", "Pepperdine", "Pfeiffer", "Piedmont", "Pitt-Greensburg", "Pitt-Johnstown", "Pittsburg State", "Pittsburgh", "Plymouth State", "Point Loma Nazarene", "Point Park", "Pomona-Pitzer", "Portland", "Portland State", "Post", "Prairie View A&M", "Pratt", "Presbyterian", "Princeton", "Principia", "Providence", "Puget Sound", "Purchase", "Purdue", "Purdue Fort Wayne", "Purdue Northwest", "Queens", "Quincy", "RIT", "RPI", "Radford", "Ramapo", "Randolph College", "Randolph-Macon", "Redlands", "Regent", "Regis", "Rhode Island", "Rhode Island College", "Rhodes", "Rice", "Richmond", "Ripon", "Rivier University", "Roanoke", "Robert Morris", "Roberts Wesleyan", "Rochester", "Rockhurst", "Roger Williams", "Rogers State", "Rollins", "Roosevelt", "Rose-Hulman Institute of Technology", "Rowan", "Rutgers", "Rutgers-Camden", "Rutgers-Newark", "SIU Edwardsville", "SUNY Brockport", "SUNY Canton", "SUNY Cobleskill", "SUNY Cortland", "SUNY Fredonia", "SUNY Geneseo", "SUNY Maritime", "SUNY Morrisville", "SUNY New Paltz", "SUNY Old Westbury", "SUNY Oneonta", "SUNY Oswego", "SUNY Plattsburgh", "SUNY Poly", "SUNY Potsdam", "Sacramento State", "Saginaw Valley State", "Saint Anselm", "Saint Elizabeth", "Saint Francis", "Saint Joseph's", "Saint Joseph's College of Maine", "Saint Leo", "Saint Louis", "Saint Martin's", "Saint Mary's", "Saint Mary's (Ind.)", "Saint Mary's (MN)", "Saint Michael's", "Saint Vincent", "Salem", "Salisbury", "Salve Regina", "Sam Houston", "Samford", "San Francisco", "San Francisco State", "San Jose State", "Santa Clara", "Sarah Lawrence", "Savannah State", "Scranton", "Seattle", "Seattle Pacific", "Seton Hall", "Seton Hill", "Sewanee", "Shaw", "Shawnee State", "Shenandoah", "Shepherd", "Shippensburg", "Shorter", "Simmons University", "Simon Fraser", "Sioux Falls", "Skidmore", "Slippery Rock", "Smith", "South Alabama", "South Carolina", "South Carolina State", "South Dakota", "South Dakota Mines", "South Dakota State", "South Florida", "Southeast Missouri State", "Southeastern Louisiana", "Southeastern Oklahoma State", "Southern", "Southern Arkansas", "Southern Connecticut State", "Southern Illinois", "Southern Indiana", "Southern Maine", "Southern Miss", "Southern Nazarene", "Southern New Hampshire", "Southern Utah", "Southern Virginia", "Southern Wesleyan", "Southwest Baptist", "Southwest Minnesota State", "Southwestern", "Southwestern Oklahoma State", "Spring Hill", "Springfield College", "St. Benedict", "St. Bonaventure", "St. Catherine", "St. Cloud State", "St. Edward's", "St. John Fisher", "St. John's", "St. Joseph's (Brooklyn)", "St. Joseph's (Long Island)", "St. Lawrence", "St. Mary's (MD)", "St. Mary's (TX)", "St. Olaf", "St. Scholastica", "St. Thomas", "St. Thomas (TX)", "Stanford", "Stanislaus State", "Staten Island", "Stephen F. Austin", "Stetson", "Stevens", "Stevenson", "Stockton", "Stonehill", "Stony Brook", "Sul Ross State", "Susquehanna", "Swarthmore", "Sweet Briar", "Syracuse", "TCNJ", "TCU", "Tarleton State", "Temple", "Tennessee", "Tennessee State", "Texas", "Texas A&M", "Texas A&M International", "Texas A&M-Corpus Christi", "Texas A&M-Kingsville", "Texas Lutheran", "Texas Southern", "Texas State", "Texas Tech", "Texas Woman's", "Thiel", "Thomas College", "Thomas Jefferson", "Thomas More", "Tiffin", "Toledo", "Towson", "Transylvania University", "Trevecca Nazarene", "Trine", "Trinity (CT)", "Trinity (TX)", "Troy", "Truman State", "Tufts", "Tulane", "Tulsa", "Tuskegee", "UAB", "UC Davis", "UC Irvine", "UC Merced", "UC Riverside", "UC San Diego", "UC Santa Barbara", "UC Santa Cruz", "UCCS", "UCF", "UCLA", "UConn", "UIC", "UMBC", "UMaine Farmington", "UMaine Presque Isle", "UMass", "UMass Boston", "UMass Dartmouth", "UMass Lowell", "UNC Asheville", "UNC Greensboro", "UNC Pembroke", "UNC Wilmington", "USC", "USC Aiken", "USC Beaufort", "USC Upstate", "UT Arlington", "UT Dallas", "UT Martin", "UT Permian Basin", "UT Rio Grande Valley", "UT Tyler", "UTEP", "UTSA", "UVA Wise", "UW-Eau Claire", "UW-La Crosse", "UW-Oshkosh", "UW-Platteville", "UW-River Falls", "UW-Stevens Point", "UW-Stout", "UW-Superior", "UW-Whitewater", "Union", "Union (TN)", "University of Chicago", "University of Mary", "University of New England", "Upper Iowa", "Ursinus", "Ursuline", "Utah", "Utah Tech", "Utah Valley", "Utica", "VCU", "VMI", "Valdosta State", "Valparaiso", "Vanderbilt", "Vanguard", "Vassar", "Vermont", "Vermont State Castleton", "Vermont State-Lyndon", "Villanova", "Virginia", "Virginia State", "Virginia Tech", "Virginia Union", "WPI", "Wagner", "Wake Forest", "Walsh", "Warren Wilson", "Wartburg", "Washburn", "Washington", "Washington & Jefferson", "Washington College", "Washington University", "Washington and Lee", "Wayne State", "Wayne State (NE)", "Waynesburg", "Weber State", "Webster", "Wesleyan", "West Alabama", "West Chester", "West Florida", "West Georgia", "West Liberty", "West Texas A&M", "West Virginia", "West Virginia State", "West Virginia Wesleyan", "Western Carolina", "Western Colorado", "Western Connecticut", "Western Illinois", "Western Kentucky", "Western New England", "Western New Mexico", "Western Oregon", "Western Washington", "Westminster", "Westminster (MO)", "Westmont", "Wheaton", "Wheaton (MA)", "Wheeling", "Whitman", "Whittier", "Whitworth", "Widener", "Wilkes", "William & Mary", "William Jewell", "William Paterson", "William Peace", "William Smith", "Williams", "Wilmington", "Wilson", "Wingate", "Winona State", "Winston-Salem State", "Winthrop", "Wisconsin", "Wisconsin-Parkside", "Wofford", "Wooster", "Wright State", "Xavier", "Yeshiva", "York (PA)", "York College", "Young Harris", "Youngstown State"];
-  (function(){
-    var dl=document.getElementById('commitSchoolList');
-    COMMIT_SCHOOLS.forEach(function(name){var o=document.createElement('option');o.value=name;dl.appendChild(o)});
-  })();
 
   function headers(){return {'x-hs-api-key':pwStored||''}}
+
+  /* ---------- Committed to: the Commitments desk school picker (CEO 2026-11-29 ET) ----------
+     Search our school list (pw-hs-dashboard /api/hs-commit-schools, the same list and search as the Office desk):
+     pick a school (logo, division, conference), or keep a typed name that is clearly marked "Not in our school
+     list". The chosen name goes in the hidden #eCommitSchool, which Save sends as before. */
+  var commitTimer=null,commitCtl=null;
+  var normSchool=function(x){return String(x||'').toLowerCase().replace(/&/g,' and ').replace(/\bst\.?(?=\s)/g,'saint').replace(/['\u2019.]/g,'').replace(/[^a-z0-9]+/g,' ').trim()};
+  function commitSet(sc){
+    $('eCommitSchool').value=sc?sc.name:'';
+    var has=!!(sc&&sc.name);
+    $('eCommitChosen').hidden=!has;$('eCommitPick').hidden=has;
+    if(!has){$('eCommitSearch').value='';$('eCommitResults').innerHTML='';$('eCommitTyped').hidden=true;$('eCommitMsg').hidden=true;return}
+    var inList=!!sc.slug;
+    $('eCommitChosen').classList.toggle('inList',inList);
+    $('eCommitName').textContent=sc.name;
+    var meta=[sc.division,sc.conference].filter(Boolean).join(' · ');
+    $('eCommitState').textContent=inList?('Matches our school list'+(meta?' · '+meta:'')):'Not in our school list. It will be saved as typed.';
+    var logo=$('eCommitLogo');logo.classList.toggle('has',!!(inList&&sc.logo_url));logo.style.backgroundImage=inList&&sc.logo_url?'url("'+sc.logo_url+'")':'';
+  }
+  function commitSearch(q){
+    if(commitCtl)commitCtl.abort();
+    commitCtl=new AbortController();
+    return fetch(API_COMMIT_SCHOOLS+'?q='+encodeURIComponent(q),{headers:headers(),signal:commitCtl.signal}).then(function(r){
+      if(r.status===401){forget();throw new Error('unauthorized')}
+      return r.json().then(function(b){if(!r.ok)throw new Error(b.error||'HTTP '+r.status);return b.schools||[]});
+    });
+  }
+  // Opening the editor: show the saved college as chosen, matched against the list (exact name only, never a guess).
+  function commitOpen(name){
+    commitSet(name?{name:name,slug:null}:null);
+    if(!name)return;
+    commitSearch(name).then(function(list){
+      var hit=list.filter(function(sc){return normSchool(sc.name)===normSchool(name)});
+      if(hit.length===1&&$('eCommitSchool').value===name)commitSet(hit[0]);
+    }).catch(function(){});
+  }
+  $('eCommitSearch').addEventListener('input',function(){
+    var q=this.value.replace(/\s+/g,' ').trim();
+    clearTimeout(commitTimer);
+    $('eCommitTyped').hidden=q.length<2;
+    $('eCommitTyped').textContent='Use "'+q.slice(0,40)+'" (not in list)';
+    if(q.length<2){$('eCommitResults').innerHTML='';$('eCommitMsg').hidden=true;return}
+    commitTimer=setTimeout(function(){
+      commitSearch(q).then(function(list){
+        $('eCommitMsg').hidden=!!list.length;$('eCommitMsg').classList.remove('err');
+        $('eCommitMsg').textContent='No school in our list matches.';
+        $('eCommitResults').innerHTML=list.map(function(sc,i){
+          var meta=[sc.division,sc.conference,sc.state].filter(Boolean).join(' · ')||'No division on file';
+          return '<button type="button" class="cpRes" data-i="'+i+'">'+(sc.logo_url?'<img src="'+esc(sc.logo_url)+'" alt="">':'<span class="cpNo"></span>')+'<span><b>'+esc(sc.name)+'</b><small>'+esc(meta)+'</small></span></button>';
+        }).join('');
+        Array.prototype.forEach.call($('eCommitResults').querySelectorAll('.cpRes'),function(b){b.addEventListener('click',function(){commitSet(list[+b.getAttribute('data-i')])})});
+      }).catch(function(e){
+        if(e&&e.name==='AbortError')return;
+        $('eCommitResults').innerHTML='';
+        $('eCommitMsg').hidden=false;$('eCommitMsg').classList.add('err');
+        $('eCommitMsg').textContent='The school list did not answer. Try again, or use the typed name below.';
+      });
+    },200);
+  });
+  $('eCommitTyped').addEventListener('click',function(){var q=$('eCommitSearch').value.replace(/\s+/g,' ').trim();if(q.length>=2)commitSet({name:q,slug:null})});
+  $('eCommitChange').addEventListener('click',function(){var n=$('eCommitSchool').value;commitSet(null);$('eCommitSearch').value=n;$('eCommitSearch').dispatchEvent(new Event('input'));$('eCommitSearch').focus()});
+  $('eCommitClear').addEventListener('click',function(){commitSet(null)});
 
   /* ---------- unlock ---------- */
   function showUnlock(){
@@ -1063,7 +1146,7 @@ import {render as renderClaimProfile, VERSION as CLAIM_DM_VERSION} from '/js/pw-
     $('eState').value=a.state||'';
     $('eSchool').value=a.school||'';
     $('eClub').value=a.club_team||'';
-    $('eCommitSchool').value=a.commit_school||'';
+    commitOpen(a.commit_school||'');
     // The value itself is never available here -- hs-search.js only ever
     // returns has_email (a boolean), never the address (see its comment) --
     // so when one's already on file this hides the input entirely rather
