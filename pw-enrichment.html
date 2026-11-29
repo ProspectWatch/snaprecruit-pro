@@ -927,26 +927,47 @@ import {render as renderClaimProfile, VERSION as CLAIM_DM_VERSION} from '/js/pw-
     function done(ok){btn.textContent=ok?'COPIED ✓':'COPY FAILED';setTimeout(function(){btn.textContent='COPY DM'},1400)}
     if(!dmFor(a).ok){done(false);return}
     btn.textContent='CHECKING…';
-    fetch(API_HOLD+'?id='+encodeURIComponent(a.id),{headers:headers()}).then(function(res){return res.ok?res.json():{contact_hold:true,reasons:['unknown']}}).then(function(h){
+    // CEO 2026-11-28: when the copy-time check held an athlete, nothing was written, so the clipboard
+    // still held the PREVIOUS athlete's DM and that got pasted into this athlete's chat. The clipboard
+    // is now always overwritten on tap: the DM when clear, otherwise a "do not send" note naming this
+    // athlete. ClipboardItem with a promise keeps the user gesture on iOS Safari across the fetch.
+    var first=String((a&&a.name)||'this athlete').split(' ')[0];
+    function heldNote(why){return 'DO NOT SEND. Prospect Watch: the DM to '+first+' is on hold ('+why+'). Nothing to paste for this athlete.'}
+    var outcome=fetch(API_HOLD+'?id='+encodeURIComponent(a.id),{headers:headers()}).then(function(res){return res.ok?res.json():{contact_hold:true,reasons:['unknown']}},function(){return {contact_hold:true,reasons:['unknown']}}).then(function(h){
       if(!h||h.contact_hold!==false){
         a.contact_hold=true;a.contact_hold_reasons=(h&&h.reasons)||['unknown'];
-        $('dmText').value=holdText(a.contact_hold_reasons);$('dmText').readOnly=true;btn.disabled=true;btn.textContent='HELD';return;
+        return {held:true,shown:holdText(a.contact_hold_reasons),why:'contact hold'};
       }
-      // Copy-time member re-check: a membership recorded after the search loaded is honoured.
       if(h.member_hold!==false){
-        a.offer_refused=true;a.member_tag=h.member_tag||a.member_tag;
-        $('dmText').value=memberText(a);$('dmText').readOnly=true;btn.disabled=true;btn.textContent='HELD';rerenderList();return;
+        a.offer_refused=true;a.member_tag=h.member_tag||a.member_tag;rerenderList();
+        return {held:true,shown:memberText(a),why:'already a member'};
       }
-      if(currentAthlete!==a){done(false);return}
-      var cm=modeOf(a);
-      if(cm!=='sales' && (h.profile_unclaimed!==true || h.claim_reply_checked!==true || (cm==='dm1'?h.prior_claim_dm!==false:h.prior_claim_dm!==true))){
-        $('dmText').value='Claim outreach is held. The profile or prior DM activity needs review.';
+      if(currentAthlete!==a)return {held:true,shown:null,why:'athlete changed'};
+      var cm=modeOf(a),why=[];
+      if(cm!=='sales'){
+        if(h.profile_unclaimed!==true)why.push('profile already claimed');
+        if(h.claim_reply_checked!==true)why.push('a reply to the last DM needs checking');
+        if(cm==='dm1'&&h.prior_claim_dm!==false)why.push('a claim DM was already sent');
+        if(cm!=='dm1'&&h.prior_claim_dm!==true)why.push('no first DM on record');
+      }
+      if(why.length)return {held:true,shown:'Claim outreach is held: '+why.join('; ')+'. Nothing was copied for '+first+'.',why:why.join('; ')};
+      return {held:false,text:dmFor(a).text};
+    });
+    var clipText=outcome.then(function(o){return o.held?heldNote(o.why):o.text});
+    var wrote;
+    if(window.ClipboardItem&&navigator.clipboard&&navigator.clipboard.write){
+      wrote=navigator.clipboard.write([new ClipboardItem({'text/plain':clipText.then(function(t){return new Blob([t],{type:'text/plain'})})})]);
+    }else if(navigator.clipboard&&navigator.clipboard.writeText){
+      wrote=clipText.then(function(t){return navigator.clipboard.writeText(t)});
+    }else wrote=Promise.reject(new Error('no clipboard'));
+    Promise.all([outcome,wrote.then(function(){return true},function(){return false})]).then(function(r){
+      var o=r[0],ok=r[1];
+      if(o.held){
+        if(o.shown){$('dmText').value=o.shown+(ok?'\n\n(Your clipboard now holds a DO NOT SEND note, not a DM.)':'');$('dmText').readOnly=true}
         btn.disabled=true;btn.textContent='HELD';return;
       }
-      if(navigator.clipboard&&navigator.clipboard.writeText)
-        navigator.clipboard.writeText(dmFor(a).text).then(function(){done(true)},function(){done(false)});
-      else done(false);
-    },function(){btn.textContent='HELD';btn.disabled=true;$('dmText').value=holdText(['unknown']);$('dmText').readOnly=true});
+      done(ok);
+    });
   });
   $('dmOpenIg').addEventListener('click',function(){
     var a=currentAthlete;if(!a)return;
