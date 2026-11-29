@@ -9,8 +9,10 @@ test('the scan box shows name_note first, escaped', () => {
   assert.match(html, /var notes=\(body&&body\.name_note\?'<p class="scNote" data-name-note>'\+esc\(body\.name_note\)\+'<\/p>':''\)\+/);
 });
 
-test('approving the scan has no extra confirm step', () => {
+test('approving the scan has no name confirm step; the only prompt is the review gate (duplicates, class, position)', () => {
   const decide = html.slice(html.indexOf('function decideScan'), html.indexOf("$('scApprove')"));
   assert.ok(decide.length > 0);
-  assert.doesNotMatch(decide, /confirm\(|nmConfirm/);
+  assert.doesNotMatch(decide, /nmConfirm|name_mismatch/);
+  assert.equal((decide.match(/confirm\(/g) || []).length, 1);
+  assert.match(decide, /o\.res\.status===409&&!ack&&\/Approve again with the check confirmed\//);
 });
