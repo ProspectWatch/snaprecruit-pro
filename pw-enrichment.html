@@ -225,6 +225,7 @@
           <option value="position">Missing position</option>
           <option value="height">Missing height</option>
           <option value="school">Missing school</option>
+          <option value="ig_handle">Missing Instagram</option>
         </select>
       </div>
       <div class="toggleRow">
@@ -1297,7 +1298,10 @@ import {render as renderClaimProfile, VERSION as CLAIM_DM_VERSION} from '/js/pw-
   sportSel.addEventListener('change',function(){clearTimeout(debounceT);runSearch()});
   stateSel.addEventListener('change',function(){clearTimeout(debounceT);runSearch()});
   schoolInput.addEventListener('input',scheduleSearch);
-  missingInfoSel.addEventListener('change',function(){clearTimeout(debounceT);runSearch()});
+  missingInfoSel.addEventListener('change',function(){
+    if(missingInfoSel.value==='ig_handle'&&hasIgOn){hasIgOn=false;igToggle.classList.remove('on');igToggle.setAttribute('aria-pressed','false')}
+    clearTimeout(debounceT);runSearch();
+  });
   gradYearSel.addEventListener('change',function(){clearTimeout(debounceT);runSearch()});
   fwToggle.addEventListener('click',function(){
     fwOn=!fwOn;
@@ -1315,6 +1319,8 @@ import {render as renderClaimProfile, VERSION as CLAIM_DM_VERSION} from '/js/pw-
     hasIgOn=!hasIgOn;
     this.classList.toggle('on',hasIgOn);
     this.setAttribute('aria-pressed',String(hasIgOn));
+    // Has IG and Missing Instagram cannot both apply: the newer choice wins.
+    if(hasIgOn&&missingInfoSel.value==='ig_handle')missingInfoSel.value='';
     clearTimeout(debounceT);runSearch();
   });
   committedToggle.addEventListener('click',function(){
