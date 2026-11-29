@@ -24,7 +24,7 @@ test('each line is decided on its own through approve_fields or reject_fields; a
 
 test('Snapchat is shown apart and saved only by its own button, never with the scan', () => {
   const save = html.slice(html.indexOf("$('scSave').addEventListener"), html.indexOf("$('scDismiss').addEventListener"));
-  assert.match(save, /postJSON\(API_SOCIALS,\{id:a\.id,snapchat:snap\}\)/);
+  assert.match(save, /var extra=\{id:a\.id,snapchat:snap\};\s*saveSocials\(a,extra\)/);
   assert.doesNotMatch(save, /instagram/, 'Instagram goes through the review, not the Snapchat save');
   assert.match(html, /id="scSnapBox" hidden/);
 });

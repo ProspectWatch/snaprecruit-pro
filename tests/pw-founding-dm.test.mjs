@@ -13,21 +13,26 @@ const SHORT = 'https://verified.prospect-watch.com/c/a644edf6e9';
 const INVITE = 'https://verified.prospect-watch.com/invite?firstName=Abby&lastName=Bunyan&gradYear=2029&sport=volleyball&id=a644edf6-e95b-42d9-b77c-4b5993f244d2&utm_source=instagram&utm_medium=dm&utm_campaign=ac_launch_2026_11_enrichment';
 const label = (s) => ({ volleyball: 'Volleyball', lacrosse: 'Lacrosse' })[s] || s;
 
-test('v1.7 volleyball DM: the GENERAL Founding DM word for word, with the name-reveal link and no STOP footer', () => {
+test('v1.11 volleyball DM: the GENERAL Founding DM word for word, with the name-reveal link and no STOP footer', () => {
   const dm = buildClaimDm(vb, label);
-  assert.equal(FOUNDING_DM_TEMPLATE_VERSION, 'pw-founding-dm/2026-11-29.v1.10');
+  assert.equal(FOUNDING_DM_TEMPLATE_VERSION, 'pw-founding-dm/2026-11-29.v1.11');
   assert.equal(dm, [
     "Hey Abby, it's Stephanie from Prospect Watch.",
     '',
-    "You're invited to join as a Founding Athlete. Paid membership includes these Athlete Center features:",
+    // v1.11 (CEO GO 2026-11-29, item 10): the same lines under the three benefit headings, Recognition first.
+    // Under the cap a typical GENERAL DM drops only the admissions line (first in the drop order).
+    "You're invited to join as a Founding Athlete. Paid membership includes:",
     '',
+    'Recognition and Exposure',
+    '• Get PW Verified: a staff review that confirms your profile is accurate',
+    '',
+    'Athlete Intelligence',
     "• Compare your high school season with D1 players' high school seasons at your position and grade",
+    '',
+    'Recruiting and School Intelligence',
     '• See the players listed at your position at each school, with public commitments shown separately',
     '• Research every D1 volleyball program, check which offer your majors and build your list',
-    // v1.10: the shorter PW Verified line leaves room for the admissions line again.
-    '• See admissions details where schools publish them: deadlines, GPA and SAT and ACT ranges',
     '• Get a Recruiting Roadmap with your next steps',
-    '• Get PW Verified: a staff review that confirms your profile is accurate',
     '',
     'Claim your profile and view your Founding Athlete membership offer:',
     INVITE,
@@ -62,19 +67,19 @@ test('every DM fits Instagram (1,000 characters) in the longest case; feature li
   }
   const ranked = buildClaimDmDetailed({ ...long, sport: 'volleyball', fw_dm_rank: 100 }, label);
   assert.equal(ranked.variant, 'RANKED');
-  assert.equal(ranked.version, 'pw-founding-dm/2026-11-29.v1.10');
-  assert.ok(ranked.features.includes('comparison') && ranked.features.includes('schoolIntel'));
+  assert.equal(ranked.version, 'pw-founding-dm/2026-11-29.v1.11');
+  assert.ok(['verified', 'comparison', 'schoolIntel'].every((k) => ranked.features.includes(k)), 'one line under each benefit always stays');
   assert.equal(DM_FEATURES.length, 6);
 });
 
-test('RANKED v1.9: the wording, filled, with the name-reveal link', () => {
+test('RANKED v1.11: the wording, filled, with the name-reveal link', () => {
   const r = buildClaimDmDetailed({ ...vb, fw_dm_rank: 12 }, label);
   assert.equal(r.variant, 'RANKED');
-  // With the full link, a typical RANKED DM drops whole lines in the drop order (admissions first) to fit.
-  assert.deepEqual(r.features, ['comparison', 'schoolIntel', 'findSchools', 'roadmap', 'verified']);
+  // With the full link, a typical RANKED DM drops whole lines in the drop order (admissions, then roadmap) to fit.
+  assert.deepEqual(r.features, ['verified', 'comparison', 'schoolIntel', 'findSchools']);
   assert.equal(r.text, FOUNDING_DM_FW_RANKED_TEMPLATE.replace('{firstName}', 'Abby').replace('{rank}', '12')
     .replace('{stateName}', 'Texas').replace('{grad}', '2029').replace('{personalLink}', INVITE)
-    .replace(/\n• See admissions[^\n]*/u, ''));
+    .replace(/\n• See admissions[^\n]*/u, '').replace(/\n• Get a Recruiting Roadmap[^\n]*/u, ''));
   assert.match(r.text, /^Hey Abby, it's Stephanie from Prospect Watch\.\n\nCongrats! You're ranked #12 in Texas's Class of 2029 on our Future Watch list\.\n\nYou're invited to join as a Founding Athlete/);
   assert.equal(FOUNDING_DM_GENERAL_TEMPLATE, FOUNDING_DM_FW_RANKED_TEMPLATE.replace(/\n\nCongrats![^\n]*/, ''), 'GENERAL is RANKED without the ranking paragraph');
   assert.equal(rankedDmRank({ ...vb, fw_dm_rank: 12 }), 12);
