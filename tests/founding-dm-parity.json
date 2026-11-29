@@ -1,6 +1,6 @@
 {
   "source": "pw-hs-dashboard lib/foundingDm.js (source of truth)",
-  "version": "pw-founding-dm/2026-11-16.v1.9",
+  "version": "pw-founding-dm/2026-11-29.v1.10",
   "cases": [
     {
       "label": "typical GENERAL",
@@ -17,16 +17,17 @@
       "fwRank": null,
       "state": "TX",
       "grad": 2029,
-      "version": "pw-founding-dm/2026-11-16.v1.9",
-      "chars": 914,
+      "version": "pw-founding-dm/2026-11-29.v1.10",
+      "chars": 997,
       "features": [
         "comparison",
         "schoolIntel",
         "findSchools",
+        "admissions",
         "roadmap",
         "verified"
       ],
-      "text": "Hey Ava, it's Stephanie from Prospect Watch.\n\nYou're invited to join as a Founding Athlete. Paid membership includes these Athlete Center features:\n\n• Compare your high school season with D1 players' high school seasons at your position and grade\n• See the players listed at your position at each school, with public commitments shown separately\n• Research every D1 volleyball program, check which offer your majors and build your list\n• Get a Recruiting Roadmap with your next steps\n• Get PW Verified and show coaches you are serious about playing NCAA volleyball\n\nClaim your profile and view your Founding Athlete membership offer:\nhttps://verified.prospect-watch.com/invite?firstName=Ava&lastName=Lopez&gradYear=2029&sport=volleyball&id=0f8fad5b-d9cb-469f-a165-70867728950e&utm_source=instagram&utm_medium=dm&utm_campaign=ac_launch_2026_11_enrichment\n\nQuestions? Reply here or email stephanie@prospect-watch.com"
+      "text": "Hey Ava, it's Stephanie from Prospect Watch.\n\nYou're invited to join as a Founding Athlete. Paid membership includes these Athlete Center features:\n\n• Compare your high school season with D1 players' high school seasons at your position and grade\n• See the players listed at your position at each school, with public commitments shown separately\n• Research every D1 volleyball program, check which offer your majors and build your list\n• See admissions details where schools publish them: deadlines, GPA and SAT and ACT ranges\n• Get a Recruiting Roadmap with your next steps\n• Get PW Verified: a staff review that confirms your profile is accurate\n\nClaim your profile and view your Founding Athlete membership offer:\nhttps://verified.prospect-watch.com/invite?firstName=Ava&lastName=Lopez&gradYear=2029&sport=volleyball&id=0f8fad5b-d9cb-469f-a165-70867728950e&utm_source=instagram&utm_medium=dm&utm_campaign=ac_launch_2026_11_enrichment\n\nQuestions? Reply here or email stephanie@prospect-watch.com"
     },
     {
       "label": "typical RANKED #7 TX",
@@ -44,8 +45,8 @@
       "fwRank": 7,
       "state": "TX",
       "grad": 2029,
-      "version": "pw-founding-dm/2026-11-16.v1.9",
-      "chars": 993,
+      "version": "pw-founding-dm/2026-11-29.v1.10",
+      "chars": 985,
       "features": [
         "comparison",
         "schoolIntel",
@@ -53,7 +54,7 @@
         "roadmap",
         "verified"
       ],
-      "text": "Hey Ava, it's Stephanie from Prospect Watch.\n\nCongrats! You're ranked #7 in Texas's Class of 2029 on our Future Watch list.\n\nYou're invited to join as a Founding Athlete. Paid membership includes these Athlete Center features:\n\n• Compare your high school season with D1 players' high school seasons at your position and grade\n• See the players listed at your position at each school, with public commitments shown separately\n• Research every D1 volleyball program, check which offer your majors and build your list\n• Get a Recruiting Roadmap with your next steps\n• Get PW Verified and show coaches you are serious about playing NCAA volleyball\n\nClaim your profile and view your Founding Athlete membership offer:\nhttps://verified.prospect-watch.com/invite?firstName=Ava&lastName=Lopez&gradYear=2029&sport=volleyball&id=0f8fad5b-d9cb-469f-a165-70867728950e&utm_source=instagram&utm_medium=dm&utm_campaign=ac_launch_2026_11_enrichment\n\nQuestions? Reply here or email stephanie@prospect-watch.com"
+      "text": "Hey Ava, it's Stephanie from Prospect Watch.\n\nCongrats! You're ranked #7 in Texas's Class of 2029 on our Future Watch list.\n\nYou're invited to join as a Founding Athlete. Paid membership includes these Athlete Center features:\n\n• Compare your high school season with D1 players' high school seasons at your position and grade\n• See the players listed at your position at each school, with public commitments shown separately\n• Research every D1 volleyball program, check which offer your majors and build your list\n• Get a Recruiting Roadmap with your next steps\n• Get PW Verified: a staff review that confirms your profile is accurate\n\nClaim your profile and view your Founding Athlete membership offer:\nhttps://verified.prospect-watch.com/invite?firstName=Ava&lastName=Lopez&gradYear=2029&sport=volleyball&id=0f8fad5b-d9cb-469f-a165-70867728950e&utm_source=instagram&utm_medium=dm&utm_campaign=ac_launch_2026_11_enrichment\n\nQuestions? Reply here or email stephanie@prospect-watch.com"
     },
     {
       "label": "long name GENERAL",
@@ -70,8 +71,8 @@
       "fwRank": null,
       "state": "DC",
       "grad": 2030,
-      "version": "pw-founding-dm/2026-11-16.v1.9",
-      "chars": 974,
+      "version": "pw-founding-dm/2026-11-29.v1.10",
+      "chars": 966,
       "features": [
         "comparison",
         "schoolIntel",
@@ -79,7 +80,7 @@
         "roadmap",
         "verified"
       ],
-      "text": "Hey Maximiliana-Josephine, it's Stephanie from Prospect Watch.\n\nYou're invited to join as a Founding Athlete. Paid membership includes these Athlete Center features:\n\n• Compare your high school season with D1 players' high school seasons at your position and grade\n• See the players listed at your position at each school, with public commitments shown separately\n• Research every D1 volleyball program, check which offer your majors and build your list\n• Get a Recruiting Roadmap with your next steps\n• Get PW Verified and show coaches you are serious about playing NCAA volleyball\n\nClaim your profile and view your Founding Athlete membership offer:\nhttps://verified.prospect-watch.com/invite?firstName=Maximiliana-Josephine&lastName=Featherstonehaugh-Castellanos&gradYear=2030&sport=volleyball&id=0f8fad5b-d9cb-469f-a165-70867728950e&utm_source=instagram&utm_medium=dm&utm_campaign=ac_launch_2026_11_enrichment\n\nQuestions? Reply here or email stephanie@prospect-watch.com"
+      "text": "Hey Maximiliana-Josephine, it's Stephanie from Prospect Watch.\n\nYou're invited to join as a Founding Athlete. Paid membership includes these Athlete Center features:\n\n• Compare your high school season with D1 players' high school seasons at your position and grade\n• See the players listed at your position at each school, with public commitments shown separately\n• Research every D1 volleyball program, check which offer your majors and build your list\n• Get a Recruiting Roadmap with your next steps\n• Get PW Verified: a staff review that confirms your profile is accurate\n\nClaim your profile and view your Founding Athlete membership offer:\nhttps://verified.prospect-watch.com/invite?firstName=Maximiliana-Josephine&lastName=Featherstonehaugh-Castellanos&gradYear=2030&sport=volleyball&id=0f8fad5b-d9cb-469f-a165-70867728950e&utm_source=instagram&utm_medium=dm&utm_campaign=ac_launch_2026_11_enrichment\n\nQuestions? Reply here or email stephanie@prospect-watch.com"
     },
     {
       "label": "long name RANKED #100 DC",
@@ -97,7 +98,7 @@
       "fwRank": 100,
       "state": "DC",
       "grad": 2030,
-      "version": "pw-founding-dm/2026-11-16.v1.9",
+      "version": "pw-founding-dm/2026-11-29.v1.10",
       "chars": 989,
       "features": [
         "comparison",
@@ -109,7 +110,7 @@
     }
   ],
   "twoStep": {
-    "version": "pw-two-step-dm/2026-11-17.v1",
+    "version": "pw-two-step-dm/2026-11-29.v2",
     "message1": [
       {
         "label": "full data",
@@ -216,7 +217,7 @@
     "message2": [
       {
         "shortLink": "https://verified.prospect-watch.com/c/0f8fad5bd9?s=2",
-        "text": "Here you go: https://verified.prospect-watch.com/c/0f8fad5bd9?s=2\n\nClaim your profile to update your information, add your photo, film and stats, compare your high school season with D1 players at your position, and build your school list.\n\nYou're also invited as a Founding Athlete. Your parent can see the membership offer on the same page.\n\nQuestions? Reply here or email stephanie@prospect-watch.com"
+        "text": "Here you go: https://verified.prospect-watch.com/c/0f8fad5bd9?s=2\n\nClaim your profile to update your information and add your photo, film and stats. Membership adds Athlete Intelligence (your high school seasons beside D1 players' high school seasons) and school research to build your list.\n\nYou're also invited as a Founding Athlete. Your parent can see the membership offer on the same page.\n\nQuestions? Reply here or email stephanie@prospect-watch.com"
       }
     ]
   }
