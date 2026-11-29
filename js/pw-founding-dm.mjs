@@ -120,7 +120,7 @@ export const DM_MAX_CHARS = 1000;
 // offer:" (drops "free" and "optional" from the 2026-11-15 wording, by his
 // own instruction). Final by CEO "merge as written" 2026-11-16; the Verified
 // line drops "if approved". Deviations recorded in STEPH-OUTREACH 4c.
-export const FOUNDING_DM_TEMPLATE_VERSION = 'pw-founding-dm/2026-11-29.v1.10';
+export const FOUNDING_DM_TEMPLATE_VERSION = 'pw-founding-dm/2026-11-29.v1.11';
 // Kept exported for older callers; no longer part of any DM since v1.7.
 export const DM_STOP_LINE = 'Reply STOP to stop our marketing messages on Instagram and email. Account and security messages may continue.';
 export const DM_SENDER_FOOTER = 'Stephanie, on behalf of Prospect Watch, 2248 Broadway #1314, New York, NY 10024\nverified.prospect-watch.com/trust';
@@ -129,16 +129,29 @@ const DM_QUESTIONS = 'Questions? Reply here or email stephanie@prospect-watch.co
 export const DM_INCLUDE_ROADMAP = true;
 const DM_GREETING = "Hey {firstName}, it's Stephanie from Prospect Watch.";
 const DM_RANK_PARAGRAPH = "Congrats! You're ranked #{rank} in {stateName}'s Class of {grad} on our Future Watch list.";
-const DM_INTRO = "You're invited to join as a Founding Athlete. Paid membership includes these Athlete Center features:";
+const DM_INTRO = "You're invited to join as a Founding Athlete. Paid membership includes:";
 export const DM_FEATURES = Object.freeze([
-  Object.freeze({ feature: 'comparison', line: "• Compare your high school season with D1 players' high school seasons at your position and grade" }),
-  Object.freeze({ feature: 'schoolIntel', line: '• See the players listed at your position at each school, with public commitments shown separately' }),
-  Object.freeze({ feature: 'findSchools', drop: 4, line: '• Research every D1 volleyball program, check which offer your majors and build your list' }),
-  Object.freeze({ feature: 'admissions', drop: 1, line: '• See admissions details where schools publish them: deadlines, GPA and SAT and ACT ranges' }),
-  ...(DM_INCLUDE_ROADMAP ? [Object.freeze({ feature: 'roadmap', drop: 3, line: '• Get a Recruiting Roadmap with your next steps' })] : []),
-  Object.freeze({ feature: 'verified', drop: 2, line: '• Get PW Verified: a staff review that confirms your profile is accurate' }),
+  Object.freeze({ feature: 'verified', group: 'recognition', line: '• Get PW Verified: a staff review that confirms your profile is accurate' }),
+  Object.freeze({ feature: 'comparison', group: 'athlete', line: "• Compare your high school season with D1 players' high school seasons at your position and grade" }),
+  Object.freeze({ feature: 'schoolIntel', group: 'school', line: '• See the players listed at your position at each school, with public commitments shown separately' }),
+  Object.freeze({ feature: 'findSchools', group: 'school', drop: 3, line: '• Research every D1 volleyball program, check which offer your majors and build your list' }),
+  Object.freeze({ feature: 'admissions', group: 'school', drop: 1, line: '• See admissions details where schools publish them: deadlines, GPA and SAT and ACT ranges' }),
+  ...(DM_INCLUDE_ROADMAP ? [Object.freeze({ feature: 'roadmap', group: 'school', drop: 2, line: '• Get a Recruiting Roadmap with your next steps' })] : []),
 ]);
-const bodyWith = (lines) => `${DM_INTRO}\n\n${lines.map((f) => f.line).join('\n')}\n\nClaim your profile and view your Founding Athlete membership offer:\n{personalLink}\n\n${DM_QUESTIONS}`;
+// v1.11 (CEO GO 2026-11-29, item 10): the lines grouped under the three benefit headings, same as
+// pw-hs-dashboard lib/threeBenefits.js + lib/foundingDm.js featureBlock.
+const DM_BENEFITS = Object.freeze([
+  Object.freeze({ key: 'recognition', title: 'Recognition and Exposure' }),
+  Object.freeze({ key: 'athlete', title: 'Athlete Intelligence' }),
+  Object.freeze({ key: 'school', title: 'Recruiting and School Intelligence' }),
+]);
+export function featureBlock(lines) {
+  return DM_BENEFITS.map((b) => {
+    const mine = lines.filter((f) => f.group === b.key);
+    return mine.length ? `${b.title}\n${mine.map((f) => f.line).join('\n')}` : null;
+  }).filter(Boolean).join('\n\n');
+}
+const bodyWith = (lines) => `${DM_INTRO}\n\n${featureBlock(lines)}\n\nClaim your profile and view your Founding Athlete membership offer:\n{personalLink}\n\n${DM_QUESTIONS}`;
 const DM_BODY = bodyWith(DM_FEATURES);
 function featureSets() {
   const out = [DM_FEATURES];
@@ -259,7 +272,7 @@ export function buildClaimDm(a, sportLabel = (s) => s) {
 // lib/foundingDm.js renderTwoStepMessage1Detailed / renderTwoStepMessage2; the
 // parity fixture (tests/founding-dm-parity.json, twoStep) holds every case.
 // Message 1: personal, NO link, no price; built only from her record.
-export const TWO_STEP_DM_VERSION = 'pw-two-step-dm/2026-11-29.v2';
+export const TWO_STEP_DM_VERSION = 'pw-two-step-dm/2026-11-29.v3';
 export const TWO_STEP_MSG1_MAX = 450;
 const TWO_STEP_POSITION_WORDS = Object.freeze([
   ['outside hitter', /^(oh|outside|outside hitter|lh|left side)$/],
@@ -318,7 +331,7 @@ export const renderTwoStepMessage1 = (args = {}) => renderTwoStepMessage1Detaile
 export function renderTwoStepMessage2({ shortLink: link } = {}) {
   const l = String(link || '').trim();
   if (!/^https:\/\/\S+$/.test(l)) return null;
-  return `Here you go: ${l}\n\nClaim your profile to update your information and add your photo, film and stats. Membership adds Athlete Intelligence (your high school seasons beside D1 players' high school seasons) and school research to build your list.\n\nYou're also invited as a Founding Athlete. Your parent can see the membership offer on the same page.\n\nQuestions? Reply here or email stephanie@prospect-watch.com`;
+  return `Here you go: ${l}\n\nClaim your profile to update your information and add your photo, film and stats. Membership adds Recognition and Exposure (staff verification, the PW Verified badge once approved and a Verified Athlete Registry listing), Athlete Intelligence (your high school seasons beside D1 players' high school seasons), and Recruiting and School Intelligence to build your list.\n\nYou're also invited as a Founding Athlete. Your parent can see the membership offer on the same page.\n\nQuestions? Reply here or email stephanie@prospect-watch.com`;
 }
 /** Message 2's short link: the same /c/<code> invite page, ?s=2 for the two-step campaign. */
 export const twoStepShortLink = (id) => { const l = shortLink(id); return l ? `${l}?s=2` : ''; };

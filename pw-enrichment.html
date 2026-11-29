@@ -163,6 +163,15 @@
 .dConfirm p{margin:0 0 11px;font-size:13px;color:var(--ms-text)}
 .dConfirm b{font-family:var(--f-mono);font-weight:500;color:var(--ms-gold-bright)}
 .dcRow{display:flex;gap:9px}
+.scLine{display:grid;grid-template-columns:24px minmax(0,1fr);gap:8px;align-items:start;padding:8px 0;border-top:1px solid var(--ms-line,rgba(255,255,255,.12));font-size:13px;color:var(--ms-text)}
+.scLine input{width:22px;height:22px;margin:2px 0 0}
+.scLine .scNow{display:block;color:var(--ms-text-2,#C9D2DE)}
+.scLine .scNew{display:block;color:var(--ms-gold-bright);font-family:var(--f-mono)}
+.scNote{font-size:12.5px;color:var(--ms-text-2,#C9D2DE);margin:6px 0}
+.scNote.warn{color:#FFB4A8}
+.dcRow a.btn{display:inline-flex;align-items:center;justify-content:center;text-decoration:none;flex:1}
+.nmWarn{color:#FFB4A8 !important}
+.saveErr{margin:0 0 12px;font-size:13px;color:#FFB4A8}
 /* Offer sent (CEO 2026-11-02): marks the Founding Athlete DM as sent by hand. */
 .offerRow{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:12px 0 4px}
 .offerRow .btn{flex:1 1 auto}
@@ -239,6 +248,7 @@
           <option value="position">Missing position</option>
           <option value="height">Missing height</option>
           <option value="school">Missing school</option>
+          <option value="ig_handle">Missing Instagram</option>
         </select>
       </div>
       <div class="toggleRow">
@@ -386,12 +396,31 @@
       </div>
     </div>
     <div class="dConfirm" id="dScanConfirm" hidden>
-      <p>Detected from screenshot: <b id="scDetected"></b></p>
-      <div class="dcRow">
-        <button class="btn btn-gold" id="scSave" type="button">SAVE</button>
-        <button class="btn btn-secondary" id="scDismiss" type="button">DISMISS</button>
+      <p id="scHead">Scanned from screenshot</p>
+      <div id="scLines"></div>
+      <div id="scNotes"></div>
+      <div class="dcRow" id="scFieldRow">
+        <button class="btn btn-gold" id="scApprove" type="button">APPROVE CHECKED</button>
+        <button class="btn btn-secondary" id="scReject" type="button">REJECT CHECKED</button>
+      </div>
+      <div id="scSnapBox" hidden>
+        <p>Snapchat on the screenshot: <b id="scSnap"></b></p>
+        <div class="dcRow">
+          <button class="btn btn-gold" id="scSave" type="button">SAVE SNAPCHAT</button>
+          <button class="btn btn-secondary" id="scDismiss" type="button">DISMISS</button>
+        </div>
       </div>
     </div>
+    <div class="dConfirm" id="nmConfirm" hidden role="alertdialog" aria-labelledby="nmText">
+      <p id="nmText"></p>
+      <p class="nmWarn" id="nmClips" hidden>Looks like a clips or fan page.</p>
+      <button class="btn btn-gold" id="nmYes" type="button" style="width:100%;margin-bottom:9px">YES, IT'S HER: SAVE</button>
+      <div class="dcRow">
+        <a class="btn btn-secondary" id="nmOpen" href="#" target="_blank" rel="noopener">OPEN IG</a>
+        <button class="btn btn-secondary" id="nmCancel" type="button">CANCEL</button>
+      </div>
+    </div>
+    <p class="saveErr" id="saveErr" role="alert" hidden></p>
 
     <div class="dSectHead"><span class="eyebrow gold">SEARCH HANDLES</span><span class="searchMeta">SNAP copies + opens · IG opens profile</span></div>
     <div id="dOptions"></div>
@@ -422,7 +451,7 @@ import {holdText} from '/js/pw-founding-dm.mjs';
 import {render as renderClaimProfile, VERSION as CLAIM_DM_VERSION} from '/js/pw-claim-profile.mjs';
 (function(){
   var KEY='ms-hs-api-key';
-  var API_HOLD='/api/hs-contact-hold', API_SALES='/api/hs-sales-dm', API_OFFER='/api/hs-athlete-offer-sent', API_ATHLETES='/api/hs-athletes', API_COMMIT_SCHOOLS='/api/hs-commit-schools', API_SOCIALS='/api/hs-athlete-socials', API_PHOTO='/api/hs-athlete-photo', API_EDIT='/api/hs-athlete-edit', API_DUP='/api/hs-duplicate-tag';
+  var API_HOLD='/api/hs-contact-hold', API_SALES='/api/hs-sales-dm', API_OFFER='/api/hs-athlete-offer-sent', API_ATHLETES='/api/hs-athletes', API_COMMIT_SCHOOLS='/api/hs-commit-schools', API_SCAN='/api/hs-screenshot-scan', API_SOCIALS='/api/hs-athlete-socials', API_PHOTO='/api/hs-athlete-photo', API_EDIT='/api/hs-athlete-edit', API_DUP='/api/hs-duplicate-tag';
   var pwStored=null;
   try{pwStored=localStorage.getItem(KEY)}catch(e){}
 
@@ -971,7 +1000,7 @@ import {render as renderClaimProfile, VERSION as CLAIM_DM_VERSION} from '/js/pw-
 
   function openDetail(a){
     if(!a)return;
-    currentAthlete=a;blockOpen=false;pendingTry=null;pendingScan=null;
+    currentAthlete=a;blockOpen=false;pendingTry=null;pendingScan=null;$("nmConfirm").hidden=true;$("saveErr").hidden=true;
     $('dConfirm').hidden=true;
     $('dScanConfirm').hidden=true;
     $('dEditForm').hidden=true;$('dFields').hidden=false;$('editSaved').classList.remove('show');
@@ -1203,7 +1232,7 @@ import {render as renderClaimProfile, VERSION as CLAIM_DM_VERSION} from '/js/pw-
     return fetch(url,{method:'POST',headers:Object.assign({'Content-Type':'application/json'},headers()),body:JSON.stringify(body)})
       .then(function(res){
         if(res.status===401){forget();throw new Error('unauthorized')}
-        if(!res.ok)return res.json().catch(function(){return {}}).then(function(b){throw new Error(b.error||('HTTP '+res.status))});
+        if(!res.ok)return res.json().catch(function(){return {}}).then(function(b){var e=new Error(b.error||('HTTP '+res.status));e.code=b.code||null;e.status=res.status;throw e});
         return res.json();
       });
   }
@@ -1235,24 +1264,57 @@ import {render as renderClaimProfile, VERSION as CLAIM_DM_VERSION} from '/js/pw-
       $('dConfirm').hidden=false;
     }
   });
+  /* ---------- Instagram name check (pw-hs-dashboard /api/hs-athlete-socials, CEO 2026-11-26) ----------
+     A handle that does not show the athlete's name is refused with 422 handle_name_mismatch until a person confirms
+     it. Never set name_mismatch_ok on our own: show the handle, let staff open it, and resend only on "Yes, it's her". */
+  var CLIPS_RE=/(clips|highlights?|hls|edits|fan(s|page)?|vids|videos|reels|_hl\b|\.hl\b)/i;
+  function saveErrText(e){
+    if(e&&e.message==='unauthorized')return 'Your access key was not accepted. Enter it again.';
+    if(e&&e.status===409)return (e.message||'This handle is already on another athlete.')+'';
+    return 'Save failed: '+((e&&e.message)||'no answer from the server')+'. Try again.';
+  }
+  function saveSocials(a,extra){
+    $('saveErr').hidden=true;
+    return postJSON(API_SOCIALS,extra).catch(function(e){
+      if(e&&e.code==='handle_name_mismatch'&&extra.instagram&&extra.name_mismatch_ok!==true){
+        return new Promise(function(resolve,reject){
+          var h=String(extra.instagram).replace(/^@+/,'');
+          $('nmText').textContent='@'+h+' does not show her name. Check it is her account.';
+          $('nmClips').hidden=!CLIPS_RE.test(h);
+          $('nmOpen').href='https://www.instagram.com/'+encodeURIComponent(h)+'/';
+          $('nmConfirm').hidden=false;
+          $('nmConfirm').scrollIntoView({block:'center'});
+          $('nmYes').onclick=function(){
+            $('nmYes').disabled=true;
+            postJSON(API_SOCIALS,Object.assign({},extra,{name_mismatch_ok:true})).then(function(r){$('nmConfirm').hidden=true;resolve(r)},function(e2){$('nmConfirm').hidden=true;reject(e2)}).then(function(){$('nmYes').disabled=false});
+          };
+          $('nmCancel').onclick=function(){$('nmConfirm').hidden=true;var c=new Error('cancelled');c.cancelled=true;reject(c)};
+        });
+      }
+      throw e;
+    }).catch(function(e){
+      if(!(e&&e.cancelled)){$('saveErr').textContent=saveErrText(e);$('saveErr').hidden=false}
+      throw e;
+    });
+  }
   $('dcYes').addEventListener('click',function(){
     if(!pendingTry||!currentAthlete)return;
     var a=currentAthlete,t=pendingTry,btn=this;
     var extra={id:a.id};extra[t.platform==='instagram'?'instagram':'snapchat']=t.handle;
     btn.disabled=true;btn.textContent='SAVING…';
-    postJSON(API_SOCIALS,extra).then(function(r){
+    saveSocials(a,extra).then(function(r){
       if(r&&r.athlete){a.ig_handle=r.athlete.ig_handle;a.snap_handle=r.athlete.snap_handle;a.socials_searched_at=r.athlete.socials_searched_at}
       renderFields();renderSheet();rerenderList();
       $('dConfirm').hidden=true;
-    }).catch(function(){
-      btn.textContent='SAVE FAILED. TRY AGAIN';
+    }).catch(function(e){
+      btn.textContent=e&&e.cancelled?'YES, SAVE IT':'SAVE FAILED';
     }).then(function(){
       btn.disabled=false;
       setTimeout(function(){btn.textContent='YES, SAVE IT'},1600);
       pendingTry=null;
     });
   });
-  $('dcNo').addEventListener('click',function(){$('dConfirm').hidden=true;pendingTry=null});
+  $('dcNo').addEventListener('click',function(){$('dConfirm').hidden=true;$('nmConfirm').hidden=true;$('saveErr').hidden=true;pendingTry=null});
 
   /* ---------- photo upload ---------- */
   async function fileToDataUrl(file){
@@ -1263,28 +1325,67 @@ import {render as renderClaimProfile, VERSION as CLAIM_DM_VERSION} from '/js/pw-
     c.getContext('2d').drawImage(bmp,0,0,c.width,c.height);
     return c.toDataURL('image/jpeg',.88);
   }
-  // Every uploaded photo (not just a dedicated "screenshot" slot) gets
-  // sent to the same same-origin vision reader SnapRecruit's scanner uses
-  // (/api/read-profile, no new backend needed): a Cover or Action shot
-  // won't have an IG UI to read and will just come back empty, but a
-  // Screenshot upload (an IG profile screenshot) will, and there's no
-  // reason to make staff pick a special slot to get that for free.
+  // Every uploaded photo is read the same way as the Commitments desk scan (CEO 2026-11-29 ET): pw-hs-dashboard
+  // /api/hs-screenshot-scan stores it as evidence, reads it with the one vision reader, and queues what the record
+  // does not already hold (commitment, Instagram, club, high school, position, height, state, GPA, email) as ONE
+  // proposal. Each line is approved or rejected here, field by field, through the review queue's own decision
+  // (same gate, warnings and audit as the HQ review). Nothing reaches the record without that approval. Class is
+  // only shown for checking. Snapchat is read too, but never queued: its own Save writes it as before.
   var pendingScan=null;
-  function scanScreenshotForHandles(a,dataUrl){
-    fetch('/api/read-profile',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({image:dataUrl})})
-      .then(function(res){return res.json()})
-      .then(function(data){
-        if(!data||(!data.instagram&&!data.snapchat))return;
-        if(currentAthlete!==a)return; // detail sheet moved on; don't surface a stale result
-        pendingScan={instagram:data.instagram||'',snapchat:data.snapchat||'',full_name:data.full_name||'',athlete:a};
-        var bits=[];
-        if(data.full_name)bits.push(esc(data.full_name));
-        if(data.instagram)bits.push('IG @'+esc(data.instagram));
-        if(data.snapchat)bits.push('Snap '+esc(data.snapchat));
-        $('scDetected').innerHTML=bits.join(' · ');
-        $('dScanConfirm').hidden=false;
-      }).catch(function(){/* scanning is a bonus on top of the upload, not required for it to succeed */});
+  function scanLineHtml(d,i){
+    return '<label class="scLine"><input type="checkbox" data-i="'+i+'" checked>'
+      +'<span><b>'+esc(d.label)+'</b><span class="scNow">Now: '+esc(d.now==null||d.now===''?'Not on record':d.now)+'</span>'
+      +'<span class="scNew">Scanned: '+esc(d.scanned==null?'':d.scanned)+'</span></span></label>';
   }
+  function showScan(a,body){
+    if(currentAthlete!==a)return; // detail sheet moved on; don't surface a stale result
+    var diff=(body&&body.proposal&&body.proposal.diff)||[];
+    var snap=(body&&body.snapchat)||'';
+    if(snap&&String(a.snap_handle||'').toLowerCase()===snap)snap='';
+    var notes=((body&&body.facts)||[]).map(function(f){return '<p class="scNote'+(f.warn?' warn':'')+'">'+esc(f.label)+': '+esc(f.value)+'. '+esc(f.note)+'</p>'}).join('')
+      +(!diff.length&&body&&body.note?'<p class="scNote">'+esc(body.note)+'</p>':'');
+    if(!diff.length&&!snap&&!notes)return;
+    pendingScan={athlete:a,queueId:body.proposal?body.proposal.id:null,diff:diff,snapchat:snap};
+    $('scHead').textContent=diff.length?'Scanned from screenshot: check each line, then approve or reject':'Scanned from screenshot';
+    $('scLines').innerHTML=diff.map(scanLineHtml).join('');
+    $('scNotes').innerHTML=notes;
+    $('scFieldRow').hidden=!diff.length;
+    $('scSnapBox').hidden=!snap;
+    $('scSnap').textContent=snap;
+    $('dScanConfirm').hidden=false;
+  }
+  function scanScreenshotForHandles(a,dataUrl){
+    var b64=String(dataUrl).replace(/^data:[^,]+,/,'');
+    postJSON(API_SCAN,{athlete_id:a.id,images:[{dataBase64:b64,contentType:'image/jpeg',filename:'enrichment-upload.jpg'}]})
+      .then(function(body){showScan(a,body)})
+      .catch(function(){/* scanning is a bonus on top of the upload, not required for it to succeed */});
+  }
+  function decideScan(action,ack){
+    if(!pendingScan||!pendingScan.queueId)return;
+    var p=pendingScan,boxes=$('scLines').querySelectorAll('input[type=checkbox]'),fields=[],chosen=[];
+    Array.prototype.forEach.call(boxes,function(x){if(x.checked){var d=p.diff[+x.getAttribute('data-i')];chosen.push(d);fields.push.apply(fields,d.fields)}});
+    if(!fields.length){alert('Tick at least one line.');return}
+    var btn=$(action==='approve_fields'?'scApprove':'scReject');btn.disabled=true;
+    fetch(API_SCAN,{method:'POST',headers:Object.assign({'Content-Type':'application/json'},headers()),body:JSON.stringify({action:action,queue_id:p.queueId,fields:fields,acknowledgeAmbiguous:!!ack,includeEmail:chosen.some(function(d){return d.email})})})
+      .then(function(res){return res.json().catch(function(){return {}}).then(function(b){return {res:res,b:b}})})
+      .then(function(o){
+        if(o.res.status===401){forget();return}
+        // A soft warning from the review gate (lib/enrichmentTriage.js approveGate): confirm once, then send again.
+        if(o.res.status===409&&!ack&&/Approve again with the check confirmed/.test(o.b.error||'')){if(confirm((o.b.error||'').replace(/ Approve again with the check confirmed if you are sure\.?$/,'')+'\n\nApprove anyway?'))decideScan(action,true);return}
+        if(!o.res.ok){alert(o.b.error||('HTTP '+o.res.status));return}
+        if(action==='approve_fields'){chosen.forEach(function(d){if(d.key==='ig_handle')p.athlete.ig_handle=d.scanned})}
+        p.diff=p.diff.filter(function(d){return chosen.indexOf(d)<0});
+        $('scLines').innerHTML=p.diff.map(scanLineHtml).join('');
+        $('scFieldRow').hidden=!p.diff.length;
+        if(!p.diff.length&&$('scSnapBox').hidden)$('dScanConfirm').hidden=true;
+        if(currentAthlete===p.athlete){renderFields();renderSheet()}
+        rerenderList();
+      })
+      .catch(function(){alert('The decision could not be saved. Try again.')})
+      .then(function(){btn.disabled=false});
+  }
+  $('scApprove').addEventListener('click',function(){decideScan('approve_fields')});
+  $('scReject').addEventListener('click',function(){decideScan('reject_fields')});
   document.getElementById('photoGrid').addEventListener('change',function(e){
     var input=e.target.closest('input[type=file]');
     if(!input||!input.files||!input.files[0])return;
@@ -1304,26 +1405,24 @@ import {render as renderClaimProfile, VERSION as CLAIM_DM_VERSION} from '/js/pw-
     }).then(function(){box.classList.remove('uploading')});
   });
   $('scSave').addEventListener('click',function(){
-    if(!pendingScan)return;
-    var a=pendingScan.athlete,ig=pendingScan.instagram,snap=pendingScan.snapchat,btn=this;
-    var extra={id:a.id};
-    if(ig)extra.instagram=ig;
-    if(snap)extra.snapchat=snap;
+    if(!pendingScan||!pendingScan.snapchat)return;
+    var a=pendingScan.athlete,snap=pendingScan.snapchat,btn=this;
     btn.disabled=true;btn.textContent='SAVING…';
-    postJSON(API_SOCIALS,extra).then(function(r){
+    var extra={id:a.id,snapchat:snap};
+    saveSocials(a,extra).then(function(r){
       if(r&&r.athlete){a.ig_handle=r.athlete.ig_handle;a.snap_handle=r.athlete.snap_handle;a.socials_searched_at=r.athlete.socials_searched_at}
       if(currentAthlete===a){renderFields();renderSheet()}
       rerenderList();
-      $('dScanConfirm').hidden=true;
-    }).catch(function(){
-      btn.textContent='SAVE FAILED. TRY AGAIN';
+      $('scSnapBox').hidden=true;
+      if(!pendingScan.diff.length)$('dScanConfirm').hidden=true;
+    }).catch(function(e){
+      btn.textContent=e&&e.cancelled?'SAVE SNAPCHAT':'SAVE FAILED';
     }).then(function(){
       btn.disabled=false;
-      setTimeout(function(){btn.textContent='SAVE'},1600);
-      pendingScan=null;
+      setTimeout(function(){btn.textContent='SAVE SNAPCHAT'},1600);
     });
   });
-  $('scDismiss').addEventListener('click',function(){$('dScanConfirm').hidden=true;pendingScan=null});
+  $('scDismiss').addEventListener('click',function(){$('scSnapBox').hidden=true;$('nmConfirm').hidden=true;$('saveErr').hidden=true;if(!pendingScan||!pendingScan.diff.length){$('dScanConfirm').hidden=true;pendingScan=null}});
 
   q.addEventListener('input',scheduleSearch);
   q.addEventListener('keydown',function(e){if(e.key==='Enter'){clearTimeout(debounceT);runSearch();q.blur()}});
@@ -1331,7 +1430,10 @@ import {render as renderClaimProfile, VERSION as CLAIM_DM_VERSION} from '/js/pw-
   sportSel.addEventListener('change',function(){clearTimeout(debounceT);runSearch()});
   stateSel.addEventListener('change',function(){clearTimeout(debounceT);runSearch()});
   schoolInput.addEventListener('input',scheduleSearch);
-  missingInfoSel.addEventListener('change',function(){clearTimeout(debounceT);runSearch()});
+  missingInfoSel.addEventListener('change',function(){
+    if(missingInfoSel.value==='ig_handle'&&hasIgOn){hasIgOn=false;igToggle.classList.remove('on');igToggle.setAttribute('aria-pressed','false')}
+    clearTimeout(debounceT);runSearch();
+  });
   gradYearSel.addEventListener('change',function(){clearTimeout(debounceT);runSearch()});
   fwToggle.addEventListener('click',function(){
     fwOn=!fwOn;
@@ -1349,6 +1451,8 @@ import {render as renderClaimProfile, VERSION as CLAIM_DM_VERSION} from '/js/pw-
     hasIgOn=!hasIgOn;
     this.classList.toggle('on',hasIgOn);
     this.setAttribute('aria-pressed',String(hasIgOn));
+    // Has IG and Missing Instagram cannot both apply: the newer choice wins.
+    if(hasIgOn&&missingInfoSel.value==='ig_handle')missingInfoSel.value='';
     clearTimeout(debounceT);runSearch();
   });
   committedToggle.addEventListener('click',function(){
