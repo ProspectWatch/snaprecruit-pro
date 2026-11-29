@@ -27,6 +27,7 @@ test('both Instagram save paths go through the check; no bare SAVE FAILED. TRY A
 });
 
 test('a failed scan save keeps the detected handle so SAVE can be tried again', () => {
-  assert.match(html, /if\(done\)pendingScan=null;/);
+  const save = html.slice(html.indexOf("$('scSave').addEventListener"), html.indexOf("$('scDismiss').addEventListener"));
+  assert.doesNotMatch(save, /pendingScan=null/, 'a failed save never drops the detected handle');
   assert.doesNotMatch(html, /—/);
 });
