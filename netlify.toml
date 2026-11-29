@@ -58,6 +58,12 @@
 
 # Copy-time contact recheck (final sign-off Schedule 5): is this athlete
 # still clear to contact? Same auth as /api/hs-athletes (x-hs-api-key).
+# Screenshot scan and field-by-field review (CEO 2026-11-29 ET): the Commitments desk scan path, by API key.
+[[redirects]]
+  from = "/api/hs-screenshot-scan"
+  to = "https://pw-hs-dashboard.vercel.app/api/hs-screenshot-scan"
+  status = 200
+
 [[redirects]]
   from = "/api/hs-contact-hold"
   to = "https://pw-hs-dashboard.vercel.app/api/hs-contact-hold"
