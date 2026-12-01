@@ -83,6 +83,15 @@
 .resMeta .searchMeta{font-size:11px;color:var(--ms-muted)}
 .acard{display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:var(--ms-surface);border:1px solid var(--ms-border);border-left:3px solid var(--ms-gold-deep);border-radius:14px;padding:13px 16px;margin-bottom:9px;transition:background 120ms}
 .acard:active{background:var(--ms-surface-2)}
+.acardWrap{margin-bottom:9px}
+.acardWrap .acard{margin-bottom:0;border-bottom-left-radius:0;border-bottom-right-radius:0}
+.aquick{display:flex;gap:8px;padding:8px 10px;background:var(--ms-surface);border:1px solid var(--ms-border);border-top:0;border-left:3px solid var(--ms-gold-deep);border-radius:0 0 14px 14px}
+.qbtn{flex:1 1 0;min-width:0;min-height:44px;display:flex;align-items:center;justify-content:center;gap:7px;background:var(--ms-surface-2);border:1px solid var(--ms-border);border-radius:10px;color:var(--ms-text);font-size:13px;font-weight:600;padding:6px 10px}
+.qbtn span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.qbtn.snap{border-color:var(--ms-gold);color:var(--ms-gold-bright)}
+.qbtn.off{color:var(--ms-text);border-style:dashed;border-color:var(--ms-border)}
+.qbtn.sug{border-style:dashed}
+.qbtn:active{background:var(--ms-surface)}
 .acardPhoto{flex:0 0 auto;width:92px;height:119px;border-radius:10px;overflow:hidden;background:var(--ms-surface-2);border:1px solid var(--ms-border);display:flex;align-items:center;justify-content:center}
 .acardPhoto img{width:100%;height:100%;object-fit:cover;object-position:center top;display:block}
 .acardPhoto .ph{font-size:15px;font-weight:700;letter-spacing:.02em;color:var(--ms-muted)}
@@ -813,13 +822,14 @@ import {render as renderClaimProfile, VERSION as CLAIM_DM_VERSION} from '/js/pw-
         :a.snap_handle?'<span class="apill done">✓ snap:'+esc(displayHandle(a.snap_handle,'snapchat'))+'</span>'
         :a.socials_searched_at?'<span class="apill done mut">✓ Searched</span>'
         :a.committed?'<span class="apill">COMMITTED</span>':'';
-      return '<button type="button" class="acard" data-i="'+(startIdx+i)+'">'
+      return '<div class="acardWrap"><button type="button" class="acard" data-i="'+(startIdx+i)+'">'
         +cardPhoto(primaryPhoto(a),a.name)
         +'<div class="amain">'
         +'<div class="aname">'+esc(a.name)+'</div>'
         +(meta?'<div class="aline">'+meta+'</div>':'')
         +(extra?'<div class="aloc">'+extra+'</div>':'')
-        +'</div>'+(tags?'<span class="apills">'+tags+pill+'</span>':pill)+'</button>';
+        +'</div>'+(tags?'<span class="apills">'+tags+pill+'</span>':pill)+'</button>'
+        +quickActions(a,startIdx+i)+'</div>';
     }).join('');
     if(append)list.insertAdjacentHTML('beforeend',html);else list.innerHTML=html;
     updateMoreBtn();
@@ -1018,7 +1028,63 @@ import {render as renderClaimProfile, VERSION as CLAIM_DM_VERSION} from '/js/pw-
     refreshDm(a);loadSales(a);
     $('detailScrim').hidden=false;
   }
+  // Quick actions on the list (CEO 2026-12-01): open Instagram, open Snapchat (copies the handle) or add one, and
+  // confirm a Snapchat the bulk screenshot scan suggested, without opening the profile.
+  function quickActions(a,i){
+    var ig=displayHandle(a.ig_handle,'instagram'),snap=displayHandle(a.snap_handle,'snapchat');
+    var sug=(!snap&&a.snap_suggest&&a.snap_suggest[0])?a.snap_suggest[0].handle:'';
+    var b='<div class="aquick" data-i="'+i+'">';
+    b+=ig?'<button type="button" class="qbtn ig" data-q="ig" aria-label="Open Instagram @'+esc(ig)+'">'+IG_ICON+'<span>@'+esc(ig)+'</span></button>'
+         :'<button type="button" class="qbtn ig off" data-q="ig-add" aria-label="Add Instagram">'+IG_ICON+'<span>Add IG</span></button>';
+    b+=snap?'<button type="button" class="qbtn snap" data-q="snap" aria-label="Open Snapchat '+esc(snap)+'">'+SNAP_ICON+'<span>'+esc(snap)+'</span></button>'
+       :sug?'<button type="button" class="qbtn snap sug" data-q="snap-sug" data-h="'+esc(sug)+'" aria-label="Suggested Snapchat '+esc(sug)+'">'+SNAP_ICON+'<span>'+esc(sug)+'?</span></button>'
+       :'<button type="button" class="qbtn snap off" data-q="snap-add" aria-label="Add Snapchat">'+SNAP_ICON+'<span>Add Snap</span></button>';
+    return b+'</div>';
+  }
+  var IG_ICON='<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="4" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="17.5" cy="6.5" r="1.3" fill="currentColor"/></svg>';
+  var SNAP_ICON='<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M12 2.5c3.1 0 5.4 2.4 5.4 5.6v2.6c.6.2 1.3-.1 1.8.4.4.5-.2 1.1-1.6 1.6.3 1.5 1.7 3.3 3.6 3.8-.3.9-1.8 1.1-2.6 1.3-.2.5-.1 1.2-.6 1.3-.8.1-1.8-.4-3 .3-1 .7-1.6 1.6-3 1.6s-2-.9-3-1.6c-1.2-.7-2.2-.2-3-.3-.5-.1-.4-.8-.6-1.3-.8-.2-2.3-.4-2.6-1.3 1.9-.5 3.3-2.3 3.6-3.8-1.4-.5-2-1.1-1.6-1.6.5-.5 1.2-.2 1.8-.4V8.1c0-3.2 2.3-5.6 5.4-5.6z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>';
+  var HANDLE_OK=/^[A-Za-z0-9._-]{1,30}$/;
+  function quickSave(a,field,raw){
+    var h=String(raw||'').trim().replace(/^@+/,'');
+    h=displayHandle(h,field==='instagram'?'instagram':'snapchat');
+    if(!HANDLE_OK.test(h)){alert('That is not a valid handle.');return Promise.resolve(null)}
+    var extra={id:a.id};extra[field]=h;
+    return postJSON(API_SOCIALS,extra).catch(function(e){
+      // A handle that does not show her name is confirmed in the profile (the one Yes button), never from the list.
+      if(e&&e.code==='handle_name_mismatch'&&field==='instagram'){
+        alert('@'+h+' does not show her name. Her profile opens so you can check the account and confirm it there.');
+        openDetail(a);return null;
+      }
+      throw e;
+    }).then(function(r){
+      if(r&&r.athlete){a.ig_handle=r.athlete.ig_handle;a.snap_handle=r.athlete.snap_handle;a.socials_searched_at=r.athlete.socials_searched_at}
+      if(r&&field==='snapchat')a.snap_suggest=[];
+      rerenderList();return r;
+    }).catch(function(e){alert((e&&e.message)||'Could not save. Try again.');return null});
+  }
+  function quickAction(btn){
+    if(!pwStored){showUnlock();return}
+    var a=lastRows[+btn.closest('.aquick').getAttribute('data-i')];if(!a)return;
+    var q=btn.getAttribute('data-q');
+    if(q==='ig'){openLink('https://www.instagram.com/'+encodeURIComponent(displayHandle(a.ig_handle,'instagram'))+'/');stampSearched(a);return}
+    if(q==='snap'){
+      var h=displayHandle(a.snap_handle,'snapchat');
+      if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(h).catch(function(){});
+      openLink('https://www.snapchat.com/add/'+encodeURIComponent(h));stampSearched(a);return;
+    }
+    if(q==='ig-add'){var v=prompt('Instagram handle for '+a.name);if(v)quickSave(a,'instagram',v);return}
+    if(q==='snap-add'){var w=prompt('Snapchat for '+a.name+' (staff only)');if(w)quickSave(a,'snapchat',w);return}
+    if(q==='snap-sug'){
+      var s0=btn.getAttribute('data-h');
+      if(confirm('The bulk scan read Snapchat '+s0+' for '+a.name+'.\n\nOK = save it. Cancel = not her.')){quickSave(a,'snapchat',s0);return}
+      postJSON(API_SOCIALS,{id:a.id,snap_dismiss:s0}).then(function(){
+        a.snap_suggest=(a.snap_suggest||[]).filter(function(x){return x.handle!==s0});rerenderList();
+      }).catch(function(){alert('Could not dismiss. Try again.')});
+    }
+  }
   list.addEventListener('click',function(e){
+    var qb=e.target.closest('.qbtn');
+    if(qb){e.preventDefault();quickAction(qb);return}
     var b=e.target.closest('.acard');
     if(b)openDetail(lastRows[+b.getAttribute('data-i')]);
   });
@@ -1345,7 +1411,26 @@ import {render as renderClaimProfile, VERSION as CLAIM_DM_VERSION} from '/js/pw-
     // CEO 2026-11-29: a different name never blocks the scan; one neutral line says what the screenshot shows.
     var notes=(body&&body.name_note?'<p class="scNote" data-name-note>'+esc(body.name_note)+'</p>':'')+((body&&body.facts)||[]).map(function(f){return '<p class="scNote'+(f.warn?' warn':'')+'">'+esc(f.label)+': '+esc(f.value)+'. '+esc(f.note)+'</p>'}).join('')
       +(!diff.length&&body&&body.note?'<p class="scNote">'+esc(body.note)+'</p>':'');
-    if(!diff.length&&!snap&&!notes)return;
+    // CEO 2026-12-01: a Snapchat read from the screenshot is saved straight away when none is on file (staff-only
+    // field, MainStage only). Only a DIFFERENT Snapchat already on file still asks first.
+    var autoSnap=snap&&!String(a.snap_handle||'').trim()?snap:'';
+    if(autoSnap){
+      snap='';
+      postJSON(API_SOCIALS,{id:a.id,snapchat:autoSnap}).then(function(r){
+        if(r&&r.athlete){a.snap_handle=r.athlete.snap_handle;a.socials_searched_at=r.athlete.socials_searched_at}
+        a.snap_suggest=[];
+        if(currentAthlete===a){renderFields();renderSheet()}
+        rerenderList();
+        notes='<p class="scNote" data-snap-auto>Snapchat saved from the screenshot: '+esc(autoSnap)+'</p>'+notes;
+        $('scNotes').innerHTML=notes;$('dScanConfirm').hidden=false;
+      }).catch(function(){
+        // Not saved: fall back to asking, as before.
+        if(currentAthlete!==a)return;
+        pendingScan=pendingScan||{athlete:a,queueId:body.proposal?body.proposal.id:null,diff:diff,snapchat:autoSnap};
+        pendingScan.snapchat=autoSnap;$('scSnap').textContent=autoSnap;$('scSnapBox').hidden=false;$('dScanConfirm').hidden=false;
+      });
+    }
+    if(!diff.length&&!snap&&!notes){if(autoSnap){pendingScan={athlete:a,queueId:null,diff:[],snapchat:''};$('scLines').innerHTML='';$('scFieldRow').hidden=true;$('scSnapBox').hidden=true;$('scHead').textContent='Scanned from screenshot'}return}
     pendingScan={athlete:a,queueId:body.proposal?body.proposal.id:null,diff:diff,snapchat:snap};
     $('scHead').textContent=diff.length?'Scanned from screenshot: check each line, then approve or reject':'Scanned from screenshot';
     $('scLines').innerHTML=diff.map(scanLineHtml).join('');
