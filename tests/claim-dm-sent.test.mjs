@@ -50,9 +50,10 @@ test('no em dash added', () => {
   assert.doesNotMatch(block, /—/);
 });
 
-test('OPEN DM opens the Instagram DM thread (ig.me/m/<handle>), like the Office (CEO 2026-11-27)', async () => {
+test('COPY + OPEN DM opens the Instagram DM thread (ig.me/m/<handle>), like the Office (CEO 2026-11-27, merged 2026-12-02)', async () => {
   const { readFileSync } = await import('node:fs');
   const html = readFileSync(new URL('../pw-enrichment.html', import.meta.url), 'utf8');
-  assert.match(html, /id="dmOpenIg" type="button">OPEN DM</);
+  assert.match(html, /id="dmCopy" type="button">COPY \+ OPEN DM</);
+  assert.doesNotMatch(html, /id="dmOpenIg"/);
   assert.match(html, /if\(ig\)openLink\('https:\/\/ig\.me\/m\/'\+encodeURIComponent\(ig\)\)/);
 });
