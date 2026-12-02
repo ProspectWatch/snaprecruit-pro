@@ -442,11 +442,10 @@
       <button class="segBtn" type="button" data-style="guardian">TO PARENT</button>
     </div>
     <p class="dmHint" id="dmHistory" hidden></p>
-    <p class="dmHint" id="dmNoHandle" hidden>No Instagram handle on file yet. OPEN DM will search their name on Instagram instead.</p>
+    <p class="dmHint" id="dmNoHandle" hidden>No Instagram handle on file yet. COPY + OPEN DM will search their name on Instagram instead.</p>
     <textarea class="dmBox" id="dmText" rows="18" readonly></textarea>
     <div class="dcRow">
-      <button class="btn btn-gold" id="dmCopy" type="button">COPY DM</button>
-      <button class="btn btn-secondary" id="dmOpenIg" type="button">OPEN DM</button>
+      <button class="btn btn-gold" id="dmCopy" type="button">COPY + OPEN DM</button>
     </div>
     <div class="offerRow" id="offerRow"></div>
 
@@ -920,7 +919,7 @@ import {render as renderClaimProfile, VERSION as CLAIM_DM_VERSION} from '/js/pw-
     $('dmStyleRow').hidden=!(m==='dm1'||m==='followup');
     Array.prototype.forEach.call($('dmStyleRow').querySelectorAll('.segBtn'),function(x){x.classList.toggle('on',x.getAttribute('data-style')===dmStyle)});
     $('dmText').value=dm.text;
-    $('dmCopy').disabled=!dm.ok;$('dmCopy').textContent='COPY DM';
+    $('dmCopy').disabled=!dm.ok;$('dmCopy').removeAttribute('data-next');$('dmCopy').textContent='COPY + OPEN DM';preflightDm(a);
     renderOffer();
   }
   function loadSales(a){
@@ -1035,7 +1034,7 @@ import {render as renderClaimProfile, VERSION as CLAIM_DM_VERSION} from '/js/pw-
     var sug=(!snap&&a.snap_suggest&&a.snap_suggest[0])?a.snap_suggest[0].handle:'';
     var b='<div class="aquick" data-i="'+i+'">';
     b+=ig?'<button type="button" class="qbtn ig" data-q="ig" aria-label="Open Instagram @'+esc(ig)+'">'+IG_ICON+'<span>@'+esc(ig)+'</span></button>'
-         :'<button type="button" class="qbtn ig off" data-q="ig-add" aria-label="Add Instagram">'+IG_ICON+'<span>Add IG</span></button>';
+         :'<button type="button" class="qbtn ig off" data-q="ig-add" aria-label="Find Instagram: copies the name and opens Instagram search">'+IG_ICON+'<span>Find IG</span></button>';
     b+=snap?'<button type="button" class="qbtn snap" data-q="snap" aria-label="Open Snapchat '+esc(snap)+'">'+SNAP_ICON+'<span>'+esc(snap)+'</span></button>'
        :sug?'<button type="button" class="qbtn snap sug" data-q="snap-sug" data-h="'+esc(sug)+'" aria-label="Suggested Snapchat '+esc(sug)+'">'+SNAP_ICON+'<span>'+esc(sug)+'?</span></button>'
        :'<button type="button" class="qbtn snap off" data-q="snap-add" aria-label="Add Snapchat">'+SNAP_ICON+'<span>Add Snap</span></button>';
@@ -1062,6 +1061,20 @@ import {render as renderClaimProfile, VERSION as CLAIM_DM_VERSION} from '/js/pw-
       rerenderList();return r;
     }).catch(function(e){alert((e&&e.message)||'Could not save. Try again.');return null});
   }
+  function findIg(a){
+    copyNow(a.name,'Name copied');
+    openLink('https://www.instagram.com/explore/search/keyword/?q='+encodeURIComponent(a.name));
+    var asked=false;
+    function ask(){
+      if(asked)return;asked=true;
+      document.removeEventListener('visibilitychange',onVis);window.removeEventListener('focus',onFocus);
+      var v=prompt('Instagram handle for '+a.name);if(v)quickSave(a,'instagram',v);
+    }
+    function onVis(){if(document.visibilityState==='visible')setTimeout(ask,300)}
+    function onFocus(){setTimeout(ask,300)}
+    document.addEventListener('visibilitychange',onVis);window.addEventListener('focus',onFocus);
+    setTimeout(function(){document.removeEventListener('visibilitychange',onVis);window.removeEventListener('focus',onFocus)},120000);
+  }
   function quickAction(btn){
     if(!pwStored){showUnlock();return}
     var a=lastRows[+btn.closest('.aquick').getAttribute('data-i')];if(!a)return;
@@ -1072,7 +1085,11 @@ import {render as renderClaimProfile, VERSION as CLAIM_DM_VERSION} from '/js/pw-
       if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(h).catch(function(){});
       openLink('https://www.snapchat.com/add/'+encodeURIComponent(h));stampSearched(a);return;
     }
-    if(q==='ig-add'){var v=prompt('Instagram handle for '+a.name);if(v)quickSave(a,'instagram',v);return}
+    if(q==='ig-add'){
+      // One tap (CEO 2026-12-02, via R&E): copy the athlete's full name AND open Instagram's search, so staff can paste the
+      // name and find her. Both happen inside this tap (iOS). Then the existing add-handle box opens when staff come back.
+      findIg(a);return;
+    }
     if(q==='snap-add'){var w=prompt('Snapchat for '+a.name+' (staff only)');if(w)quickSave(a,'snapchat',w);return}
     if(q==='snap-sug'){
       var s0=btn.getAttribute('data-h');
@@ -1100,15 +1117,20 @@ import {render as renderClaimProfile, VERSION as CLAIM_DM_VERSION} from '/js/pw-
   // Copy-time recheck (final sign-off Schedule 5): just before copying, ask
   // pw-hs-dashboard whether the athlete is still clear to contact, so a STOP
   // or opt-out recorded after the search loaded is honoured. Fails closed.
-  $('dmCopy').addEventListener('click',function(){
-    var btn=this,a=currentAthlete;
-    function done(ok){btn.textContent=ok?'COPIED ✓':'COPY FAILED';setTimeout(function(){btn.textContent='COPY DM'},1400)}
-    if(!dmFor(a).ok){done(false);return}
-    btn.textContent='CHECKING…';
-    // CEO 2026-11-28: when the copy-time check held an athlete, nothing was written, so the clipboard
-    // still held the PREVIOUS athlete's DM and that got pasted into this athlete's chat. The clipboard
-    // is now always overwritten on tap: the DM when clear, otherwise a "do not send" note naming this
-    // athlete. ClipboardItem with a promise keeps the user gesture on iOS Safari across the fetch.
+  // One tap = copy + open (CEO 2026-12-02, via R&E): COPY + OPEN DM copies the message, then opens the DM (ig.me/m/<handle>
+  // when a handle is on file, else the Instagram name search). iOS only lets the clipboard write and the open happen
+  // INSIDE the tap, so the copy-time contact recheck (which needs the network) runs ahead of time, when the DM sheet
+  // opens (preflight). A fresh clear result = copy and open in the tap. Anything else (still checking, stale, held)
+  // keeps the old safe order: the recheck first, the clipboard ALWAYS overwritten (a DO NOT SEND note when held), and the
+  // button then reads OPEN DM for a second tap. Copy only the DM text, nothing else.
+  function openDmThread(){
+    var a=currentAthlete;if(!a)return;
+    var ig=displayHandle(a.ig_handle,'instagram');
+    // Opens the DM thread itself, the same link the Office uses (CEO 2026-11-27). No handle: search the name instead.
+    if(ig)openLink('https://ig.me/m/'+encodeURIComponent(ig));
+    else openLink('https://www.instagram.com/explore/search/keyword/?q='+encodeURIComponent(a.name));
+  }
+  function recheckDm(a){
     var first=String((a&&a.name)||'this athlete').split(' ')[0];
     function heldNote(why){return 'DO NOT SEND. Prospect Watch: the DM to '+first+' is on hold ('+why+'). Nothing to paste for this athlete.'}
     var outcome=fetch(API_HOLD+'?id='+encodeURIComponent(a.id),{headers:headers()}).then(function(res){return res.ok?res.json():{contact_hold:true,reasons:['unknown']}},function(){return {contact_hold:true,reasons:['unknown']}}).then(function(h){
@@ -1131,6 +1153,53 @@ import {render as renderClaimProfile, VERSION as CLAIM_DM_VERSION} from '/js/pw-
       if(why.length)return {held:true,shown:'Claim outreach is held: '+why.join('; ')+'. Nothing was copied for '+first+'.',why:why.join('; ')};
       return {held:false,text:dmFor(a).text};
     });
+    return outcome;
+  }
+  var dmPre={a:null,at:0,o:null},DM_PRE_MS=90000;
+  function preflightDm(a){
+    if(!a||!dmFor(a).ok)return;
+    if(dmPre.a===a&&Date.now()-dmPre.at<DM_PRE_MS)return;
+    var rec={a:a,at:Date.now(),o:null};dmPre=rec;
+    recheckDm(a).then(function(o){if(dmPre===rec)rec.o=o},function(){});
+  }
+  // Sync, inside the tap: write text with writeText, falling back to a hidden textarea + execCommand('copy') when the
+  // clipboard call is missing or rejects. Returns a promise of true/false; shows a short toast either way.
+  function copyNow(text,label){
+    function fallback(){
+      try{var t=document.createElement('textarea');t.value=text;t.setAttribute('readonly','');t.style.cssText='position:fixed;left:-9999px;top:0;font-size:16px';document.body.appendChild(t);t.focus();t.select();t.setSelectionRange(0,text.length);var ok=document.execCommand('copy');t.remove();return ok}catch(e){return false}
+    }
+    var p;
+    if(navigator.clipboard&&navigator.clipboard.writeText){try{p=navigator.clipboard.writeText(text).then(function(){return true},function(){return fallback()})}catch(e){p=Promise.resolve(fallback())}}
+    else p=Promise.resolve(fallback());
+    return p.then(function(ok){toast(ok?(label||'Copied'):'Copy failed. Try again.');return ok});
+  }
+  function toast(msg){
+    var t=document.getElementById('igToast');
+    if(!t){t=document.createElement('div');t.id='igToast';t.setAttribute('role','status');t.style.cssText='position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#0b1a33;color:#fff;border:1px solid #C99B2E;border-radius:10px;padding:10px 16px;font:700 14px Inter,system-ui,sans-serif;z-index:99999;max-width:90vw;text-align:center';document.body.appendChild(t)}
+    t.textContent=msg;t.style.display='block';clearTimeout(toast._t);toast._t=setTimeout(function(){t.style.display='none'},1800);
+  }
+  $('dmCopy').addEventListener('click',function(){
+    var btn=this,a=currentAthlete;
+    function done(ok,open){btn.textContent=ok?(open?'COPIED ✓ OPENING':'COPIED ✓'):'COPY FAILED';setTimeout(function(){btn.textContent=btn.getAttribute('data-next')==='open'?'OPEN DM':'COPY + OPEN DM'},1400)}
+    // Second tap after a slow-path copy: the DM is already on the clipboard, so just open the thread.
+    if(btn.getAttribute('data-next')==='open'){openDmThread();return}
+    if(!dmFor(a).ok){done(false);return}
+    // Fast path: a fresh, clear recheck from when the sheet opened. Everything below happens inside this one tap.
+    if(dmPre.a===a&&dmPre.o&&Date.now()-dmPre.at<DM_PRE_MS&&dmPre.o.held===false&&currentAthlete===a){
+      var text=dmFor(a).text;
+      copyNow(text,'DM copied');
+      openDmThread();
+      done(true,true);
+      return;
+    }
+    btn.textContent='CHECKING…';
+    // CEO 2026-11-28: when the copy-time check held an athlete, nothing was written, so the clipboard
+    // still held the PREVIOUS athlete's DM and that got pasted into this athlete's chat. The clipboard
+    // is now always overwritten on tap: the DM when clear, otherwise a "do not send" note naming this
+    // athlete. ClipboardItem with a promise keeps the user gesture on iOS Safari across the fetch.
+    var first=String((a&&a.name)||'this athlete').split(' ')[0];
+    function heldNote(why){return 'DO NOT SEND. Prospect Watch: the DM to '+first+' is on hold ('+why+'). Nothing to paste for this athlete.'}
+    var outcome=recheckDm(a);
     var clipText=outcome.then(function(o){return o.held?heldNote(o.why):o.text});
     var wrote;
     if(window.ClipboardItem&&navigator.clipboard&&navigator.clipboard.write){
@@ -1144,16 +1213,9 @@ import {render as renderClaimProfile, VERSION as CLAIM_DM_VERSION} from '/js/pw-
         if(o.shown){$('dmText').value=o.shown+(ok?'\n\n(Your clipboard now holds a DO NOT SEND note, not a DM.)':'');$('dmText').readOnly=true}
         btn.disabled=true;btn.textContent='HELD';return;
       }
+      if(ok)btn.setAttribute('data-next','open');
       done(ok);
     });
-  });
-  $('dmOpenIg').addEventListener('click',function(){
-    var a=currentAthlete;if(!a)return;
-    var ig=displayHandle(a.ig_handle,'instagram');
-    // Opens the DM thread itself, the same link the Office uses (CEO 2026-11-27: "opening the IG dm
-    // inbox ... like the office version"). No handle: search the name on Instagram instead.
-    if(ig)openLink('https://ig.me/m/'+encodeURIComponent(ig));
-    else openLink('https://www.instagram.com/explore/search/keyword/?q='+encodeURIComponent(a.name));
   });
 
   // One-tap tag/untag -- writes straight through, no Edit-mode detour, since

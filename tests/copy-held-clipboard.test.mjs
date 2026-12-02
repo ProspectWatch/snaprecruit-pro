@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 const html = readFileSync(new URL('../pw-enrichment.html', import.meta.url), 'utf8');
 const start = html.indexOf("$('dmCopy').addEventListener");
-const end = html.indexOf("$('dmOpenIg').addEventListener");
+const end = html.indexOf("$('dFwToggle').addEventListener");
 const handler = html.slice(start, end);
 test('Copy DM always overwrites the clipboard, with a DO NOT SEND note when held', () => {
   assert.ok(start > 0 && end > start);
