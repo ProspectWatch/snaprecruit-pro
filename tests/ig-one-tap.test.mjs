@@ -7,11 +7,11 @@ const html = readFileSync(new URL('../pw-enrichment.html', import.meta.url), 'ut
 const between = (a, b) => html.slice(html.indexOf(a), html.indexOf(b, html.indexOf(a)));
 
 test('Find IG: the name is copied and Instagram search opens inside the tap; the handle box follows when staff return', () => {
-  const f = between('function findIg(a){', 'function quickAction(btn){');
+  const f = between('function findSocial(', 'function quickAction(btn){');
   assert.ok(f.length > 50);
   assert.ok(f.indexOf('copyNow(a.name') < f.indexOf('openLink('), 'copy is called first, synchronously, then the open');
   assert.match(f, /instagram\.com\/explore\/search\/keyword\/\?q=/);
-  assert.match(f, /visibilitychange/); assert.match(f, /prompt\('Instagram handle for '/);
+  assert.match(f, /visibilitychange/); assert.match(f, /'Instagram handle for '\+a\.name/);
   assert.match(html, /data-q="ig-add"[^>]*>'\+IG_ICON\+'<span>Find IG<\/span>/);
 });
 
@@ -34,4 +34,15 @@ test('COPY + OPEN DM: one button; a fresh clear recheck copies and opens in the 
   assert.match(html, /ig\.me\/m\//);
   const bit = html.slice(html.indexOf('function findIg('), html.indexOf('function findIg(') + 3000) + h;
   assert.doesNotMatch(bit, /—/);
+});
+
+test('Find Snap: same one tap as Find IG: the name is copied and Snapchat opens inside the tap; the handle box follows on return (CEO 2026-12-02)', () => {
+  const f = between('function findSocial(', 'function quickAction(btn){');
+  assert.ok(f.indexOf('copyNow(a.name') < f.indexOf('openLink(url)'), 'copy first, synchronously, then the open');
+  assert.match(f, /visibilitychange/);
+  assert.match(f, /function findSnap\(a\)\{findSocial\(a,'snapchat:\/\/'/);
+  assert.match(f, /prompt\('Snapchat for '\+a\.name\+' \(staff only\)'|'Snapchat for '\+a\.name\+' \(staff only\)','snapchat'/);
+  assert.match(html, /if\(q==='snap-add'\)\{findSnap\(a\);return\}/);
+  assert.match(html, /data-q="snap-add"[^>]*>'\+SNAP_ICON\+'<span>Find Snap<\/span>/);
+  assert.match(html, /function findIg\(a\)\{findSocial\(a,'https:\/\/www\.instagram\.com\/explore\/search\/keyword\/\?q='/);
 });
