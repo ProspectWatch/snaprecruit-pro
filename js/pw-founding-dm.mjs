@@ -222,6 +222,9 @@ export const HOLD_REASON_TEXT = {
 };
 export const holdText = (reasons) => 'Do not message this athlete: ' + ((reasons && reasons.length ? reasons : ['unknown']).map((r) => HOLD_REASON_TEXT[r] || r).join('; ')) + '.';
 
+export const SELECTED_DM_VERSION = 'pw-selected-dm/2026-12-11.v1';
+const SELECTED_PARAGRAPH = "You've been selected for PW Verified. We reviewed your profile and you made the list.";
+
 export function buildClaimDmDetailed(a, sportLabel = (s) => s) {
   if (!a || a.contact_hold !== false) {
     // Fail closed: a row without an explicit contact_hold false is held.
@@ -233,6 +236,14 @@ export function buildClaimDmDetailed(a, sportLabel = (s) => s) {
     const v = FOUNDING_DM_TEMPLATE_VERSION;
     const fill = (t) => t.replace('{firstName}', first).replace('{personalLink}', link);
     const sets = featureSets();
+    // CEO 2026-12-11: Future Watch applicants (a.selected_applicant, set by /api/hs-search) get the
+    // SELECTED DM. Never used for anyone else: no other athlete has a recorded selection.
+    if (a.selected_applicant === true) {
+      for (const set of sets) {
+        const t = fill(`${DM_GREETING}\n\n${SELECTED_PARAGRAPH}\n\n${bodyWith(set)}`);
+        if (count(t) <= DM_MAX_CHARS) return { text: t, variant: 'SELECTED', version: SELECTED_DM_VERSION, chars: count(t), features: set.map((f) => f.feature) };
+      }
+    }
     const rank = rankedDmRank(a);
     if (rank) {
       const rp = DM_RANK_PARAGRAPH.replace('{rank}', String(rank)).replace('{stateName}', stateNameOf(a.state)).replace('{grad}', String(Number(a.grad_year)));
