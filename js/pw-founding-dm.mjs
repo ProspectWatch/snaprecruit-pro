@@ -56,7 +56,7 @@ export function inviteLink(a) {
     if (Number.isInteger(g) && g >= 2024 && g <= 2040) qs.set('gradYear', String(g));
     qs.set('sport', 'volleyball');
     if (a.selected_applicant === true) qs.set('k', 'selected50');
-    if (a.selected_applicant === true && g === 2028 && /^[A-Za-z]{2}$/.test(String(a.state || ''))) qs.set('st', String(a.state).toUpperCase());
+    if (a.selected_applicant === true && [2028, 2029, 2030].includes(g) && /^[A-Za-z]{2}$/.test(String(a.state || ''))) qs.set('st', String(a.state).toUpperCase());
     if (typeof a.id === 'string' && UUID.test(a.id)) qs.set('id', a.id);
   }
   qs.set('utm_source', 'instagram');

@@ -39,5 +39,6 @@ test('selected 2028 applicant link carries the state; others never do', async ()
   const base = { id: '0f8fad5b-d9cb-469f-a165-70867728950e', name: 'Ava Lopez', sport: 'volleyball', state: 'fl' };
   assert.match(inviteLink({ ...base, grad_year: 2028, selected_applicant: true }), /[?&]st=FL/);
   assert.doesNotMatch(inviteLink({ ...base, grad_year: 2028 }), /st=/);
-  assert.doesNotMatch(inviteLink({ ...base, grad_year: 2029, selected_applicant: true }), /st=/);
+  assert.match(inviteLink({ ...base, grad_year: 2029, selected_applicant: true }), /[?&]st=FL/);
+  assert.doesNotMatch(inviteLink({ ...base, grad_year: 2027, selected_applicant: true }), /st=/);
 });
