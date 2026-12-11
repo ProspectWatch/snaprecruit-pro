@@ -33,3 +33,11 @@ test('class of 2028 leads with the commitments; 2027 and 2031 applicants get no 
 test('no "just committed" in any selected DM', () => {
   for (const y of [2028, 2029, 2030]) assert.doesNotMatch(buildClaimDmDetailed({ ...base, grad_year: y, selected_applicant: true }).text, /just committed/i);
 });
+
+test('selected 2028 applicant link carries the state; others never do', async () => {
+  const { inviteLink } = await import('../js/pw-founding-dm.mjs');
+  const base = { id: '0f8fad5b-d9cb-469f-a165-70867728950e', name: 'Ava Lopez', sport: 'volleyball', state: 'fl' };
+  assert.match(inviteLink({ ...base, grad_year: 2028, selected_applicant: true }), /[?&]st=FL/);
+  assert.doesNotMatch(inviteLink({ ...base, grad_year: 2028 }), /st=/);
+  assert.doesNotMatch(inviteLink({ ...base, grad_year: 2029, selected_applicant: true }), /st=/);
+});
