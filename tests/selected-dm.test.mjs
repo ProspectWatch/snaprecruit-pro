@@ -26,6 +26,10 @@ test('a contact hold still blocks the SELECTED DM', () => {
 test('class of 2028 leads with the commitments; 2027 and 2031 applicants get no SELECTED DM', () => {
   const r = buildClaimDmDetailed({ ...base, grad_year: 2028, selected_applicant: true });
   assert.equal(r.variant, 'SELECTED_2028');
-  assert.match(r.text, /Six ranked Prospect Watch athletes just committed/);
+  assert.match(r.text, /311 ranked Class of 2028 Prospect Watch athletes have committed/);
   for (const y of [2026, 2027, 2031]) assert.notEqual(buildClaimDmDetailed({ ...base, grad_year: y, selected_applicant: true }).variant, 'SELECTED');
+});
+
+test('no "just committed" in any selected DM', () => {
+  for (const y of [2028, 2029, 2030]) assert.doesNotMatch(buildClaimDmDetailed({ ...base, grad_year: y, selected_applicant: true }).text, /just committed/i);
 });

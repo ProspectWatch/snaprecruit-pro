@@ -224,7 +224,9 @@ export const holdText = (reasons) => 'Do not message this athlete: ' + ((reasons
 
 export const SELECTED_DM_VERSION = 'pw-selected-dm/2026-12-11.v2';
 const SELECTED_BODY = "You've been selected for PW Verified. Coaches look for it to see athletes who are on track and serious about recruiting. It's not just another recruiting profile.";
-const SELECTED_2028_BODY = "Six ranked Prospect Watch athletes just committed, and you've been selected for PW Verified. Coaches look for it to see athletes who are on track and serious about recruiting. It's not just another recruiting profile.";
+// Class of 2028 volleyball athletes with a committed school and a published Future Watch rank (1 to 100 in their state and class), counted Dec 11, 2026. Update when recounted.
+const COMMITTED_2028_RANKED = 311;
+const SELECTED_2028_BODY = `${COMMITTED_2028_RANKED} ranked Class of 2028 Prospect Watch athletes have committed. Six of them are on your invitation page. You've been selected for PW Verified. Coaches look for it to see athletes who are on track and serious about recruiting. It's not just another recruiting profile.`;
 const DM_CLOSE_SHORT = "See who has committed, your Athlete Center access and your invitation:\n{personalLink}\n\nQuestions? Reply here or email stephanie@prospect-watch.com";
 
 export function buildClaimDmDetailed(a, sportLabel = (s) => s) {
