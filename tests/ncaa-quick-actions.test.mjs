@@ -31,3 +31,11 @@ test('the quick buttons write nothing to the athlete', () => {
   const block = html.match(/function quickActions\(a,i\)[\s\S]*?list\.addEventListener\('click'/)[0];
   assert.doesNotMatch(block, /postSocials|fetch\(|stampSearched|applySaved|method:/);
 });
+
+test('HAS SNAP chip sits next to HAS IG and sends has_snapchat=1 to the server query, read only', () => {
+  assert.match(html, /id="igToggle"[^>]*><span class="dot"><\/span>HAS IG ONLY<\/button>\s*<button class="photoToggle" id="snapToggle"[^>]*><span class="dot"><\/span>HAS SNAP<\/button>/);
+  assert.match(html, /\+\(hasSnapOn\?'&has_snapchat=1':''\)/);
+  assert.match(html, /\+hasIgOn\+' '\+hasSnapOn\+' '/, 'part of the search key');
+  const h = html.match(/snapToggle\.addEventListener\('click',function\(\)\{[\s\S]*?\n  \}\);/)[0];
+  assert.doesNotMatch(h, /postSocials|fetch\(|method:/);
+});
