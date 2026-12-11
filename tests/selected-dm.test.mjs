@@ -6,6 +6,8 @@ test('applicant gets the SELECTED DM, under the cap, link kept, no em dash or pr
   const r = buildClaimDmDetailed({ ...base, selected_applicant: true });
   assert.equal(r.variant, 'SELECTED');
   assert.match(r.text, /You've been selected for PW Verified/);
+  const linkLen = r.text.match(/https:\/\/\S+/)[0].length;
+  assert.ok(r.chars - linkLen < 450, 'short: the landing page carries the detail');
   assert.match(r.text, /https:\/\/\S+/);
   assert.ok(r.chars <= DM_MAX_CHARS);
   assert.doesNotMatch(r.text, /—|\$\d/);
@@ -20,4 +22,10 @@ test('everyone else is unchanged: never "selected"', () => {
 test('a contact hold still blocks the SELECTED DM', () => {
   const r = buildClaimDmDetailed({ ...base, selected_applicant: true, contact_hold: true, contact_hold_reasons: ['do_not_contact'] });
   assert.equal(r.text, null);
+});
+test('class of 2028 leads with the commitments; 2027 and 2031 applicants get no SELECTED DM', () => {
+  const r = buildClaimDmDetailed({ ...base, grad_year: 2028, selected_applicant: true });
+  assert.equal(r.variant, 'SELECTED_2028');
+  assert.match(r.text, /Six ranked Prospect Watch athletes just committed/);
+  for (const y of [2026, 2027, 2031]) assert.notEqual(buildClaimDmDetailed({ ...base, grad_year: y, selected_applicant: true }).variant, 'SELECTED');
 });

@@ -222,8 +222,10 @@ export const HOLD_REASON_TEXT = {
 };
 export const holdText = (reasons) => 'Do not message this athlete: ' + ((reasons && reasons.length ? reasons : ['unknown']).map((r) => HOLD_REASON_TEXT[r] || r).join('; ')) + '.';
 
-export const SELECTED_DM_VERSION = 'pw-selected-dm/2026-12-11.v1';
-const SELECTED_PARAGRAPH = "You've been selected for PW Verified. We reviewed your profile and you made the list.";
+export const SELECTED_DM_VERSION = 'pw-selected-dm/2026-12-11.v2';
+const SELECTED_BODY = "You've been selected for PW Verified. Coaches look for it to see athletes who are on track and serious about recruiting. It's not just another recruiting profile.";
+const SELECTED_2028_BODY = "Six ranked Prospect Watch athletes just committed, and you've been selected for PW Verified. Coaches look for it to see athletes who are on track and serious about recruiting. It's not just another recruiting profile.";
+const DM_CLOSE_SHORT = "See who has committed, your Athlete Center access and your invitation:\n{personalLink}\n\nQuestions? Reply here or email stephanie@prospect-watch.com";
 
 export function buildClaimDmDetailed(a, sportLabel = (s) => s) {
   if (!a || a.contact_hold !== false) {
@@ -236,12 +238,15 @@ export function buildClaimDmDetailed(a, sportLabel = (s) => s) {
     const v = FOUNDING_DM_TEMPLATE_VERSION;
     const fill = (t) => t.replace('{firstName}', first).replace('{personalLink}', link);
     const sets = featureSets();
-    // CEO 2026-12-11: Future Watch applicants (a.selected_applicant, set by /api/hs-search) get the
-    // SELECTED DM. Never used for anyone else: no other athlete has a recorded selection.
+    // CEO 2026-12-11: Future Watch applicants (a.selected_applicant, set by /api/hs-search) get a SHORT DM;
+    // the invite landing page carries the detail (commitments, features, offer). Class of 2028 leads with the
+    // commitments, 2029 and 2030 with the selection. Never used for anyone else.
     if (a.selected_applicant === true) {
-      for (const set of sets) {
-        const t = fill(`${DM_GREETING}\n\n${SELECTED_PARAGRAPH}\n\n${bodyWith(set)}`);
-        if (count(t) <= DM_MAX_CHARS) return { text: t, variant: 'SELECTED', version: SELECTED_DM_VERSION, chars: count(t), features: set.map((f) => f.feature) };
+      const g = Number(a.grad_year);
+      const body = g === 2028 ? SELECTED_2028_BODY : (g === 2029 || g === 2030) ? SELECTED_BODY : null;
+      if (body) {
+        const t = fill(`${DM_GREETING}\n\n${body}\n\n${DM_CLOSE_SHORT}`);
+        if (count(t) <= DM_MAX_CHARS) return { text: t, variant: g === 2028 ? 'SELECTED_2028' : 'SELECTED', version: SELECTED_DM_VERSION, chars: count(t), features: [] };
       }
     }
     const rank = rankedDmRank(a);
