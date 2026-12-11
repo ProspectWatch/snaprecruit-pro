@@ -264,6 +264,7 @@
         <button class="fwToggle" id="fwToggle" type="button" aria-pressed="false"><span class="dot"></span>FUTURE WATCH</button>
         <button class="fwToggle" id="photoToggle" type="button" aria-pressed="false"><span class="dot"></span>HAS PHOTO</button>
         <button class="fwToggle" id="igToggle" type="button" aria-pressed="false"><span class="dot"></span>HAS IG</button>
+        <button class="fwToggle" id="snapToggle" type="button" aria-pressed="false"><span class="dot"></span>HAS SNAP</button>
         <button class="fwToggle" id="committedToggle" type="button" aria-pressed="false"><span class="dot"></span>COMMITTED</button>
       </div>
       <div class="toggleRow" style="grid-template-columns:1fr">
@@ -469,9 +470,9 @@ import {render as renderClaimProfile, VERSION as CLAIM_DM_VERSION} from '/js/pw-
   var list=$('list'), resMeta=$('resMeta'), resLabel=$('resLabel'), resCount=$('resCount');
   var stateIdle=$('stateIdle'), stateEmpty=$('stateEmpty'), stateErr=$('stateErr');
   var stateSel=$('state'), schoolInput=$('school'), missingInfoSel=$('missingInfo'), gradYearSel=$('gradYear'), fwToggle=$('fwToggle'), searchedRow=$('searchedRow');
-  var photoToggle=$('photoToggle'), igToggle=$('igToggle'), committedToggle=$('committedToggle'), moreBtn=$('moreBtn');
+  var photoToggle=$('photoToggle'), igToggle=$('igToggle'), snapToggle=$('snapToggle'), committedToggle=$('committedToggle'), moreBtn=$('moreBtn');
   var uncommittedSortToggle=$('uncommittedSortToggle');
-  var offerFilter='', memberFilter='non', claimedFilter='', fwOn=false, searchedFilter='', hasPhotoOn=false, hasIgOn=false, hasCommittedOn=false, uncommittedSortOn=false;
+  var offerFilter='', memberFilter='non', claimedFilter='', fwOn=false, searchedFilter='', hasPhotoOn=false, hasIgOn=false, hasSnapOn=false, hasCommittedOn=false, uncommittedSortOn=false;
   // "Load next 100" state; every request here (name term or not) is one
   // paginated PostgREST query, so pagination applies uniformly, unlike
   // Athlete Search where it's browse-mode only.
@@ -652,6 +653,7 @@ import {render as renderClaimProfile, VERSION as CLAIM_DM_VERSION} from '/js/pw-
       +(fwOn?'&fw=1':'')
       +(hasPhoto?'&has_photo=1':'')
       +(hasIgOn?'&has_instagram=1':'')
+      +(hasSnapOn?'&has_snapchat=1':'')
       +(hasCommittedOn?'&has_committed=1':'')
       +(uncommittedSortOn?'&sort=uncommitted':'')
       +(searchedFilter?'&searched='+searchedFilter:'')
@@ -673,12 +675,12 @@ import {render as renderClaimProfile, VERSION as CLAIM_DM_VERSION} from '/js/pw-
     schoolInput.classList.toggle('filtering',!!school);
     missingInfoSel.classList.toggle('filtering',!!missingInfo);
     gradYearSel.classList.toggle('filtering',!!gradYear);
-    var key=term+' '+sport+' '+st+' '+school+' '+missingInfo+' '+gradYear+' '+fwOn+' '+hasPhotoOn+' '+hasIgOn+' '+hasCommittedOn+' '+uncommittedSortOn+' '+searchedFilter+' '+offerFilter+' '+memberFilter+' '+claimedFilter;
+    var key=term+' '+sport+' '+st+' '+school+' '+missingInfo+' '+gradYear+' '+fwOn+' '+hasPhotoOn+' '+hasIgOn+' '+hasSnapOn+' '+hasCommittedOn+' '+uncommittedSortOn+' '+searchedFilter+' '+offerFilter+' '+memberFilter+' '+claimedFilter;
     if(key===lastKey)return;
     lastKey=key;
     offset=0;hasMore=false;
     if(inflight)inflight.abort();
-    if(term.length<2&&!sport&&!st&&!school&&!missingInfo&&!gradYear&&!fwOn&&!hasPhotoOn&&!hasIgOn&&!hasCommittedOn&&!uncommittedSortOn&&!searchedFilter&&!offerFilter&&!claimedFilter&&memberFilter!=='only'){setState('idle');return}
+    if(term.length<2&&!sport&&!st&&!school&&!missingInfo&&!gradYear&&!fwOn&&!hasPhotoOn&&!hasIgOn&&!hasSnapOn&&!hasCommittedOn&&!uncommittedSortOn&&!searchedFilter&&!offerFilter&&!claimedFilter&&memberFilter!=='only'){setState('idle');return}
     var ctl=new AbortController();inflight=ctl;
     // A generation counter, not just AbortController: abort() only cancels a
     // fetch that's still pending; it has no effect once the response has
@@ -779,7 +781,7 @@ import {render as renderClaimProfile, VERSION as CLAIM_DM_VERSION} from '/js/pw-
     if(!append){
       if(!rows.length){
         var name=sport?sportLabel(sport):'';
-        var extraBits=[name,stateSel.value,gradYearSel.value?'Class of '+gradYearSel.value:'',fwOn?'Future Watch':'',hasPhotoOn?'Has Photo':'',hasIgOn?'Has Instagram':'',hasCommittedOn?'Committed':'',searchedFilter==='no'?'Unsearched':searchedFilter==='yes'?'Searched':'',offerFilter==='unsent'?'Not sent':offerFilter==='sent'?'Sent':offerFilter==='blocked'?"Can't DM":'']
+        var extraBits=[name,stateSel.value,gradYearSel.value?'Class of '+gradYearSel.value:'',fwOn?'Future Watch':'',hasPhotoOn?'Has Photo':'',hasIgOn?'Has Instagram':'',hasSnapOn?'Has Snapchat':'',hasCommittedOn?'Committed':'',searchedFilter==='no'?'Unsearched':searchedFilter==='yes'?'Searched':'',offerFilter==='unsent'?'Not sent':offerFilter==='sent'?'Sent':offerFilter==='blocked'?"Can't DM":'']
           .filter(Boolean).join(', ');
         $('emptyMsg').textContent=term.length>=2
           ?('No athletes match “'+term+'”'+(extraBits?' ('+extraBits+')':'')+'.')
@@ -1063,8 +1065,11 @@ import {render as renderClaimProfile, VERSION as CLAIM_DM_VERSION} from '/js/pw-
   }
   // Find IG / Find Snap (CEO 2026-12-02): copy the athlete's full name AND open the app, both inside the tap (iOS), then the add-handle box opens when
   // staff come back to the tab. Snapchat has no name-search link, so the app itself opens (snapchat://) and the name is on the clipboard to paste into its search.
-  function findSocial(a,url,toast_,promptText,field){
-    copyNow(a.name,toast_);
+  // Snapchat search takes the name with no space (CEO 2026-12-11): 'Arianna Cornwell' is copied as 'AriannaCornwell'.
+  // Only the Snapchat copy uses this; every other copy keeps the normal spaced name.
+  function snapSearchName(name){return String(name||'').replace(/\s+/g,'')}
+  function findSocial(a,url,toast_,promptText,field,copyText){
+    copyNow(copyText==null?a.name:copyText,toast_);
     openLink(url);
     var asked=false;
     function ask(){
@@ -1078,7 +1083,7 @@ import {render as renderClaimProfile, VERSION as CLAIM_DM_VERSION} from '/js/pw-
     setTimeout(function(){document.removeEventListener('visibilitychange',onVis);window.removeEventListener('focus',onFocus)},120000);
   }
   function findIg(a){findSocial(a,'https://www.instagram.com/explore/search/keyword/?q='+encodeURIComponent(a.name),'Name copied','Instagram handle for '+a.name,'instagram')}
-  function findSnap(a){findSocial(a,'snapchat://','Name copied','Snapchat for '+a.name+' (staff only)','snapchat')}
+  function findSnap(a){findSocial(a,'snapchat://','Name copied','Snapchat for '+a.name+' (staff only)','snapchat',snapSearchName(a.name))}
   function quickAction(btn){
     if(!pwStored){showUnlock();return}
     var a=lastRows[+btn.closest('.aquick').getAttribute('data-i')];if(!a)return;
@@ -1605,6 +1610,14 @@ import {render as renderClaimProfile, VERSION as CLAIM_DM_VERSION} from '/js/pw-
     this.setAttribute('aria-pressed',String(hasIgOn));
     // Has IG and Missing Instagram cannot both apply: the newer choice wins.
     if(hasIgOn&&missingInfoSel.value==='ig_handle')missingInfoSel.value='';
+    clearTimeout(debounceT);runSearch();
+  });
+  // HAS SNAP (CEO 2026-12-11): athletes with a Snapchat on record. Read-only filter, run on the server (has_snapchat),
+  // combined with every other filter. The API only honors it for the staff API key, like the Snapchat handle itself.
+  snapToggle.addEventListener('click',function(){
+    hasSnapOn=!hasSnapOn;
+    this.classList.toggle('on',hasSnapOn);
+    this.setAttribute('aria-pressed',String(hasSnapOn));
     clearTimeout(debounceT);runSearch();
   });
   committedToggle.addEventListener('click',function(){
