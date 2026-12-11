@@ -4,8 +4,9 @@ import { buildClaimDmDetailed, DM_MAX_CHARS } from '../js/pw-founding-dm.mjs';
 const base = { id: '0a1b2c3d-1111-2222-3333-444455556666', name: 'Jane Doe', sport: 'volleyball', grad_year: 2029, state: 'TX', contact_hold: false };
 test('applicant gets the SELECTED DM, under the cap, link kept, no em dash or price', () => {
   const r = buildClaimDmDetailed({ ...base, selected_applicant: true });
-  assert.equal(r.variant, 'SELECTED');
-  assert.match(r.text, /You've been selected for PW Verified/);
+  assert.equal(r.variant, 'SELECTED_STATE');
+  assert.match(r.text, /^Jane, you've been selected for PW Verified\./);
+  assert.match(r.text, /Class of 2028 athletes from Texas have already committed, one class ahead of you/);
   const linkLen = r.text.match(/https:\/\/\S+/)[0].length;
   assert.ok(r.chars - linkLen < 450, 'short: the landing page carries the detail');
   assert.match(r.text, /https:\/\/\S+/);
@@ -15,7 +16,7 @@ test('applicant gets the SELECTED DM, under the cap, link kept, no em dash or pr
 test('everyone else is unchanged: never "selected"', () => {
   for (const flag of [undefined, false, 'true', 1]) {
     const r = buildClaimDmDetailed({ ...base, selected_applicant: flag });
-    assert.notEqual(r.variant, 'SELECTED');
+    assert.doesNotMatch(r.variant, /^SELECTED/);
     assert.doesNotMatch(r.text, /selected/i);
   }
 });
@@ -25,9 +26,9 @@ test('a contact hold still blocks the SELECTED DM', () => {
 });
 test('class of 2028 leads with the commitments; 2027 and 2031 applicants get no SELECTED DM', () => {
   const r = buildClaimDmDetailed({ ...base, grad_year: 2028, selected_applicant: true });
-  assert.equal(r.variant, 'SELECTED_2028');
-  assert.match(r.text, /311 ranked Class of 2028 Prospect Watch athletes have committed/);
-  for (const y of [2026, 2027, 2031]) assert.notEqual(buildClaimDmDetailed({ ...base, grad_year: y, selected_applicant: true }).variant, 'SELECTED');
+  assert.equal(r.variant, 'SELECTED_2028_STATE');
+  assert.match(r.text, /311 ranked Class of 2028 Prospect Watch athletes have committed, including athletes from Texas/);
+  for (const y of [2026, 2027, 2031]) assert.doesNotMatch(buildClaimDmDetailed({ ...base, grad_year: y, selected_applicant: true }).variant, /^SELECTED/);
 });
 
 test('no "just committed" in any selected DM', () => {
@@ -41,4 +42,20 @@ test('selected 2028 applicant link carries the state; others never do', async ()
   assert.doesNotMatch(inviteLink({ ...base, grad_year: 2028 }), /st=/);
   assert.match(inviteLink({ ...base, grad_year: 2029, selected_applicant: true }), /[?&]st=FL/);
   assert.doesNotMatch(inviteLink({ ...base, grad_year: 2027, selected_applicant: true }), /st=/);
+});
+
+test('CEO five DMs: name + selected first, class and state wording, link then signature; no-state fallbacks', () => {
+  const r30 = buildClaimDmDetailed({ ...base, grad_year: 2030, selected_applicant: true });
+  assert.match(r30.text, /two classes ahead of you/);
+  const r28n = buildClaimDmDetailed({ ...base, grad_year: 2028, state: 'VT', selected_applicant: true });
+  assert.equal(r28n.variant, 'SELECTED_2028');
+  assert.match(r28n.text, /Your invitation shows some of the biggest commitments/);
+  const r29n = buildClaimDmDetailed({ ...base, grad_year: 2029, state: null, selected_applicant: true });
+  assert.equal(r29n.variant, 'SELECTED');
+  assert.match(r29n.text, /where ranked Class of 2028 athletes have committed/);
+  for (const r of [r30, r28n, r29n]) {
+    assert.match(r.text, /^Jane, you've been selected for PW Verified\./);
+    assert.match(r.text, /\n\nhttps:\/\/\S+\n\nStephanie, Prospect Watch$/);
+    assert.doesNotMatch(r.text, /—|\$\d|SELECTED50|Hey /);
+  }
 });

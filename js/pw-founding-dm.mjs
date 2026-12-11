@@ -224,12 +224,26 @@ export const HOLD_REASON_TEXT = {
 };
 export const holdText = (reasons) => 'Do not message this athlete: ' + ((reasons && reasons.length ? reasons : ['unknown']).map((r) => HOLD_REASON_TEXT[r] || r).join('; ')) + '.';
 
-export const SELECTED_DM_VERSION = 'pw-selected-dm/2026-12-11.v2';
-const SELECTED_BODY = "You've been selected for PW Verified. Coaches look for it to see athletes who are on track and serious about recruiting. It's not just another recruiting profile.";
+export const SELECTED_DM_VERSION = 'pw-selected-dm/2026-12-11.v3';
 // Class of 2028 volleyball athletes with a committed school and a published Future Watch rank (1 to 100 in their state and class), counted Dec 11, 2026. Update when recounted.
 const COMMITTED_2028_RANKED = 311;
-const SELECTED_2028_BODY = `${COMMITTED_2028_RANKED} ranked Class of 2028 Prospect Watch athletes have committed. Six of them are on your invitation page. You've been selected for PW Verified. Coaches look for it to see athletes who are on track and serious about recruiting. It's not just another recruiting profile.`;
-const DM_CLOSE_SHORT = "See who has committed, your Athlete Center access and your invitation:\n{personalLink}\n\nQuestions? Reply here or email stephanie@prospect-watch.com";
+// States whose invite page shows a Class of 2028 commitments list (two or more committed athletes with a school logo),
+// mirrored from pw-hs-dashboard lib/inviteStateCommitments.json. Others get the no-state wording.
+export const SELECTED_STATES = Object.freeze(new Set(['AL', 'AR', 'AZ', 'CA', 'CO', 'CT', 'FL', 'GA', 'HI', 'IA', 'ID', 'IL', 'IN', 'KS', 'KY', 'MD', 'MI', 'MN', 'MO', 'MT', 'NC', 'NE', 'NV', 'OH', 'OK', 'OR', 'PA', 'SC', 'TN', 'TX', 'UT', 'VA', 'WA', 'WI']));
+// CEO 2026-12-11 (pop-up "Load all five"): the DM opens with her name and "you've been selected", content by class and state,
+// ends with her invite link. No price, code, dates or emojis.
+const SEL_OPEN = "{firstName}, you've been selected for PW Verified.";
+const SEL_COACHES = 'Coaches look for PW Verified to see athletes who are on track and serious about recruiting.';
+const SEL_CLOSE = '{personalLink}\n\nStephanie, Prospect Watch';
+export function selectedDmBody(grad, stateName) {
+  if (grad === 2028) return stateName
+    ? `${COMMITTED_2028_RANKED} ranked Class of 2028 Prospect Watch athletes have committed, including athletes from ${stateName}. Your invitation shows who they are and where they're going.\n\n${SEL_COACHES}`
+    : `${COMMITTED_2028_RANKED} ranked Class of 2028 Prospect Watch athletes have committed. Your invitation shows some of the biggest commitments.\n\n${SEL_COACHES}`;
+  if (grad === 2029 || grad === 2030) return stateName
+    ? `Class of 2028 athletes from ${stateName} have already committed, ${grad === 2029 ? 'one class' : 'two classes'} ahead of you. Your invitation shows where they're going.\n\n${SEL_COACHES}`
+    : 'Coaches look for it to see athletes who are on track and serious about recruiting. Your invitation shows what coaches see and where ranked Class of 2028 athletes have committed.';
+  return null;
+}
 
 export function buildClaimDmDetailed(a, sportLabel = (s) => s) {
   if (!a || a.contact_hold !== false) {
@@ -247,10 +261,12 @@ export function buildClaimDmDetailed(a, sportLabel = (s) => s) {
     // commitments, 2029 and 2030 with the selection. Never used for anyone else.
     if (a.selected_applicant === true) {
       const g = Number(a.grad_year);
-      const body = g === 2028 ? SELECTED_2028_BODY : (g === 2029 || g === 2030) ? SELECTED_BODY : null;
+      const code = String(a.state || '').trim().toUpperCase();
+      const stateName = SELECTED_STATES.has(code) ? stateNameOf(code) : null;
+      const body = selectedDmBody(g, stateName);
       if (body) {
-        const t = fill(`${DM_GREETING}\n\n${body}\n\n${DM_CLOSE_SHORT}`);
-        if (count(t) <= DM_MAX_CHARS) return { text: t, variant: g === 2028 ? 'SELECTED_2028' : 'SELECTED', version: SELECTED_DM_VERSION, chars: count(t), features: [] };
+        const t = fill(`${SEL_OPEN}\n\n${body}\n\n${SEL_CLOSE}`);
+        if (count(t) <= DM_MAX_CHARS) return { text: t, variant: `${g === 2028 ? 'SELECTED_2028' : 'SELECTED'}${stateName ? '_STATE' : ''}`, version: SELECTED_DM_VERSION, chars: count(t), features: [] };
       }
     }
     const rank = rankedDmRank(a);
