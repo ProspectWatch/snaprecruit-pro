@@ -190,6 +190,10 @@
 .offerErr{flex-basis:100%;margin:0;font-size:12px;color:var(--ms-danger,#E0554B)}
 .offerNote{flex-basis:100%;margin:0;font-size:12px;color:var(--ms-muted)}
 .apill.todo{border-color:var(--ms-gold);color:var(--ms-gold-bright)}
+/* Selected DM badges and filter buttons are blue (CEO 2026-12-12: "make the font on the selected text blue so it's obvious"). */
+.apill.done.mut.sel,.apill.todo.sel{color:#4DA3FF;border-color:#4DA3FF}
+#selectedFilterRow .segBtn{color:#4DA3FF}
+#selectedFilterRow .segBtn.on{border-color:#4DA3FF;color:#7DBDFF}
 .apill.wrap{white-space:normal;text-overflow:clip;line-height:1.35;letter-spacing:.08em;text-align:center;border-radius:12px}
 .apill.blk{color:var(--ms-danger,#E0554B);border-color:var(--ms-danger,#E0554B)}
 .dmBlockBtn{flex:1 1 100%;min-height:44px;border-radius:12px;border:1px solid rgba(224,85,75,.55);background:none;color:var(--ms-danger,#E0554B);font-size:13px;font-weight:700;letter-spacing:.12em;text-transform:uppercase}
@@ -828,8 +832,8 @@ import {render as renderClaimProfile, VERSION as CLAIM_DM_VERSION} from '/js/pw-
       // Selected and commitment DMs say which DM it was (CEO 2026-12-12: "more clear who has been sent the selected dm").
       var cm=a.dm_seq&&a.dm_seq.blocked?'':modeOf(a);
       var pill=a.dm_seq&&a.dm_seq.blocked?'<span class="apill blk">'+esc(a.dm_seq.label)+'</span>'
-        :cm==='selected_done'?'<span class="apill done mut wrap">'+esc(dmSentLabel(a.claim_dm.at).replace('DM sent','Selected DM sent'))+'</span>'
-        :cm==='selected'&&a.ig_handle&&!a.contact_hold?'<span class="apill todo wrap">Selected DM: not sent</span>'
+        :cm==='selected_done'?'<span class="apill done mut wrap sel">'+esc(dmSentLabel(a.claim_dm.at).replace('DM sent','Selected DM sent'))+'</span>'
+        :cm==='selected'&&a.ig_handle&&!a.contact_hold?'<span class="apill todo wrap sel">Selected DM: not sent</span>'
         :cm==='commit_done'?'<span class="apill done mut wrap">'+esc(dmSentLabel(a.claim_dm.at).replace('DM sent','Commit DM sent'))+'</span>'
         :cm==='commit'&&a.ig_handle&&!a.contact_hold?'<span class="apill todo wrap">Commit DM: not sent</span>'
         :a.claim_dm&&a.claim_dm.at?'<span class="apill done mut">'+esc(dmSentLabel(a.claim_dm.at))+'</span>'
