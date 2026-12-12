@@ -59,3 +59,10 @@ test('CEO five DMs: name + selected first, class and state wording, link then si
     assert.doesNotMatch(r.text, /—|\$\d|SELECTED50|Hey /);
   }
 });
+
+test('Selected DM pastes the short /s/ link (CEO 2026-12-12), never the long invite link', async () => {
+  const { buildClaimDmDetailed: b } = await import('../js/pw-founding-dm.mjs');
+  const r = b({ id: '33b6113f-cc1a-4d32-b6fd-cf20fc57d3ad', name: 'Zelaya Conley-steger', sport: 'volleyball', grad_year: 2028, state: 'AL', contact_hold: false, selected_applicant: true });
+  assert.match(r.text, /\n\nhttps:\/\/verified\.prospect-watch\.com\/s\/33b6113fcc\n\nStephanie, Prospect Watch$/);
+  assert.doesNotMatch(r.text, /\/invite\?/);
+});

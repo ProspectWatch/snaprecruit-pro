@@ -85,6 +85,10 @@ export const SHORT_URL = 'https://verified.prospect-watch.com/c/';
 export const SHORT_CODE_LEN = 10;
 export const shortCode = (id) => (typeof id === 'string' && UUID.test(id) ? id.toLowerCase().replace(/-/g, '').slice(0, SHORT_CODE_LEN) : '');
 export const shortLink = (id) => { const c = shortCode(id); return c ? SHORT_URL + c : ''; };
+// The Selected DM's short link (CEO 2026-12-12): /s/<code>, which pw-hs-dashboard (pages/s/[code].js) forwards to the
+// athlete's full personal invitation (name, class, state, SELECTED50). Without a usable id: the long invite link.
+export const SELECTED_SHORT_URL = 'https://verified.prospect-watch.com/s/';
+export const selectedLink = (a) => { const c = shortCode(a && a.id); return c ? SELECTED_SHORT_URL + c : inviteLink(a); };
 
 /**
  * The link the DM carries. v1.7 (CEO 2026-11-12: "proper personalized link
@@ -265,7 +269,7 @@ export function buildClaimDmDetailed(a, sportLabel = (s) => s) {
       const stateName = SELECTED_STATES.has(code) ? stateNameOf(code) : null;
       const body = selectedDmBody(g, stateName);
       if (body) {
-        const t = fill(`${SEL_OPEN}\n\n${body}\n\n${SEL_CLOSE}`);
+        const t = `${SEL_OPEN}\n\n${body}\n\n${SEL_CLOSE}`.replace('{firstName}', first).replace('{personalLink}', selectedLink(a));
         if (count(t) <= DM_MAX_CHARS) return { text: t, variant: `${g === 2028 ? 'SELECTED_2028' : 'SELECTED'}${stateName ? '_STATE' : ''}`, version: SELECTED_DM_VERSION, chars: count(t), features: [] };
       }
     }
