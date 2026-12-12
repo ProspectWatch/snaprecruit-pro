@@ -189,6 +189,8 @@
 .offerUndo{font-size:12px;font-weight:600;color:var(--ms-muted);background:none;border:0;padding:6px 2px;text-decoration:underline;text-underline-offset:2px}
 .offerErr{flex-basis:100%;margin:0;font-size:12px;color:var(--ms-danger,#E0554B)}
 .offerNote{flex-basis:100%;margin:0;font-size:12px;color:var(--ms-muted)}
+.apill.todo{border-color:var(--ms-gold);color:var(--ms-gold-bright)}
+.apill.wrap{white-space:normal;text-overflow:clip;line-height:1.35;letter-spacing:.08em;text-align:center;border-radius:12px}
 .apill.blk{color:var(--ms-danger,#E0554B);border-color:var(--ms-danger,#E0554B)}
 .dmBlockBtn{flex:1 1 100%;min-height:44px;border-radius:12px;border:1px solid rgba(224,85,75,.55);background:none;color:var(--ms-danger,#E0554B);font-size:13px;font-weight:700;letter-spacing:.12em;text-transform:uppercase}
 .dmReasons{flex-basis:100%;display:flex;flex-wrap:wrap;gap:8px}
@@ -291,6 +293,10 @@
         <button class="segBtn" type="button" data-v="unsent">NOT SENT</button>
         <button class="segBtn" type="button" data-v="sent">SENT</button>
         <button class="segBtn" type="button" data-v="blocked">CAN'T DM</button>
+      </div>
+      <div class="segRow" id="selectedFilterRow" role="group" aria-label="Filter by Selected DM">
+        <button class="segBtn" type="button" data-v="selected_unsent">SELECTED DM: NOT SENT</button>
+        <button class="segBtn" type="button" data-v="selected_sent">SELECTED DM: SENT</button>
       </div>
       <div class="bar indeterminate" id="loadBar"><div class="fill"></div></div>
     </div>
@@ -784,7 +790,7 @@ import {render as renderClaimProfile, VERSION as CLAIM_DM_VERSION} from '/js/pw-
     if(!append){
       if(!rows.length){
         var name=sport?sportLabel(sport):'';
-        var extraBits=[name,stateSel.value,gradYearSel.value?'Class of '+gradYearSel.value:'',fwOn?'Future Watch':'',hasPhotoOn?'Has Photo':'',hasIgOn?'Has Instagram':'',hasSnapOn?'Has Snapchat':'',hasCommittedOn?'Committed':'',searchedFilter==='no'?'Unsearched':searchedFilter==='yes'?'Searched':'',offerFilter==='unsent'?'Not sent':offerFilter==='sent'?'Sent':offerFilter==='blocked'?"Can't DM":'']
+        var extraBits=[name,stateSel.value,gradYearSel.value?'Class of '+gradYearSel.value:'',fwOn?'Future Watch':'',hasPhotoOn?'Has Photo':'',hasIgOn?'Has Instagram':'',hasSnapOn?'Has Snapchat':'',hasCommittedOn?'Committed':'',searchedFilter==='no'?'Unsearched':searchedFilter==='yes'?'Searched':'',offerFilter==='unsent'?'Not sent':offerFilter==='sent'?'Sent':offerFilter==='blocked'?"Can't DM":offerFilter==='selected_unsent'?'Selected DM not sent':offerFilter==='selected_sent'?'Selected DM sent':'']
           .filter(Boolean).join(', ');
         $('emptyMsg').textContent=term.length>=2
           ?('No athletes match “'+term+'”'+(extraBits?' ('+extraBits+')':'')+'.')
@@ -819,7 +825,13 @@ import {render as renderClaimProfile, VERSION as CLAIM_DM_VERSION} from '/js/pw-
         .filter(Boolean).map(esc).join(' · ');
       // CLAIMED and MEMBER sit above the status pill (CEO 2026-11-24). Both come from the server, read live.
       var tags=cardTags(a);
+      // Selected and commitment DMs say which DM it was (CEO 2026-12-12: "more clear who has been sent the selected dm").
+      var cm=a.dm_seq&&a.dm_seq.blocked?'':modeOf(a);
       var pill=a.dm_seq&&a.dm_seq.blocked?'<span class="apill blk">'+esc(a.dm_seq.label)+'</span>'
+        :cm==='selected_done'?'<span class="apill done mut wrap">'+esc(dmSentLabel(a.claim_dm.at).replace('DM sent','Selected DM sent'))+'</span>'
+        :cm==='selected'&&a.ig_handle&&!a.contact_hold?'<span class="apill todo wrap">Selected DM: not sent</span>'
+        :cm==='commit_done'?'<span class="apill done mut wrap">'+esc(dmSentLabel(a.claim_dm.at).replace('DM sent','Commit DM sent'))+'</span>'
+        :cm==='commit'&&a.ig_handle&&!a.contact_hold?'<span class="apill todo wrap">Commit DM: not sent</span>'
         :a.claim_dm&&a.claim_dm.at?'<span class="apill done mut">'+esc(dmSentLabel(a.claim_dm.at))+'</span>'
         :a.offer_sent_at?'<span class="apill done mut">✓ Sent</span>'
         :a.ig_handle?'<span class="apill done">✓ @'+esc(displayHandle(a.ig_handle,'instagram'))+'</span>'
@@ -1681,12 +1693,25 @@ import {render as renderClaimProfile, VERSION as CLAIM_DM_VERSION} from '/js/pw-
     Array.prototype.forEach.call($('claimedFilterRow').querySelectorAll('.segBtn'),function(x){x.classList.toggle('on',x===b)});
     clearTimeout(debounceT);runSearch();
   });
+  // DM sent filters (one value, two rows). The Selected DM row (CEO 2026-12-12: "sent / not sent selected") lists the
+  // Selected pool (volleyball, 2028 to 2030) by whether its Selected DM is marked sent; a second tap turns it off.
+  function setOfferFilter(v){
+    offerFilter=v;
+    ['offerFilterRow','selectedFilterRow'].forEach(function(id){
+      Array.prototype.forEach.call($(id).querySelectorAll('.segBtn'),function(x){x.classList.toggle('on',x.getAttribute('data-v')===v)});
+    });
+    clearTimeout(debounceT);runSearch();
+  }
   $('offerFilterRow').addEventListener('click',function(e){
     var b=e.target.closest('.segBtn');
     if(!b)return;
-    offerFilter=b.getAttribute('data-v');
-    Array.prototype.forEach.call($('offerFilterRow').querySelectorAll('.segBtn'),function(x){x.classList.toggle('on',x===b)});
-    clearTimeout(debounceT);runSearch();
+    setOfferFilter(b.getAttribute('data-v'));
+  });
+  $('selectedFilterRow').addEventListener('click',function(e){
+    var b=e.target.closest('.segBtn');
+    if(!b)return;
+    var v=b.getAttribute('data-v');
+    setOfferFilter(offerFilter===v?'':v);
   });
 
   // DM sent (CEO 2026-11-18): restores the sent button under COPY DM. Records
