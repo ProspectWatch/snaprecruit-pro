@@ -228,7 +228,7 @@ export const HOLD_REASON_TEXT = {
 };
 export const holdText = (reasons) => 'Do not message this athlete: ' + ((reasons && reasons.length ? reasons : ['unknown']).map((r) => HOLD_REASON_TEXT[r] || r).join('; ')) + '.';
 
-export const SELECTED_DM_VERSION = 'pw-selected-dm/2026-12-11.v3';
+export const SELECTED_DM_VERSION = 'pw-selected-dm/2026-12-12.v4';
 // Class of 2028 volleyball athletes with a committed school and a published Future Watch rank (1 to 100 in their state and class), counted Dec 11, 2026. Update when recounted.
 const COMMITTED_2028_RANKED = 311;
 // States whose invite page shows a Class of 2028 commitments list (two or more committed athletes with a school logo),
@@ -236,8 +236,8 @@ const COMMITTED_2028_RANKED = 311;
 export const SELECTED_STATES = Object.freeze(new Set(['AL', 'AR', 'AZ', 'CA', 'CO', 'CT', 'FL', 'GA', 'HI', 'IA', 'ID', 'IL', 'IN', 'KS', 'KY', 'MD', 'MI', 'MN', 'MO', 'MT', 'NC', 'NE', 'NV', 'OH', 'OK', 'OR', 'PA', 'SC', 'TN', 'TX', 'UT', 'VA', 'WA', 'WI']));
 // CEO 2026-12-11 (pop-up "Load all five"): the DM opens with her name and "you've been selected", content by class and state,
 // ends with her invite link. No price, code, dates or emojis.
-const SEL_OPEN = "{firstName}, you've been selected for PW Verified.";
-const SEL_COACHES = 'Coaches look for PW Verified to see athletes who are on track and serious about recruiting.';
+const SEL_OPEN = "Congrats {firstName}! You've been selected for PW Verified, and we're excited to have you.";
+const SEL_COACHES = "Coaches look for PW Verified to see athletes who are on track and serious about recruiting, and we'd love to help you get there. As a selected athlete, you get $50 off your first year.";
 const SEL_CLOSE = '{personalLink}\n\nStephanie, Prospect Watch';
 export function selectedDmBody(grad, stateName) {
   if (grad === 2028) return stateName
@@ -245,7 +245,7 @@ export function selectedDmBody(grad, stateName) {
     : `${COMMITTED_2028_RANKED} ranked Class of 2028 Prospect Watch athletes have committed. Your invitation shows some of the biggest commitments.\n\n${SEL_COACHES}`;
   if (grad === 2029 || grad === 2030) return stateName
     ? `Class of 2028 athletes from ${stateName} have already committed, ${grad === 2029 ? 'one class' : 'two classes'} ahead of you. Your invitation shows where they're going.\n\n${SEL_COACHES}`
-    : 'Coaches look for it to see athletes who are on track and serious about recruiting. Your invitation shows what coaches see and where ranked Class of 2028 athletes have committed.';
+    : `Your invitation shows where ranked Class of 2028 Prospect Watch athletes have committed.\n\n${SEL_COACHES}`;
   return null;
 }
 

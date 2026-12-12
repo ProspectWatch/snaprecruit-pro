@@ -5,13 +5,15 @@ const base = { id: '0a1b2c3d-1111-2222-3333-444455556666', name: 'Jane Doe', spo
 test('applicant gets the SELECTED DM, under the cap, link kept, no em dash or price', () => {
   const r = buildClaimDmDetailed({ ...base, selected_applicant: true });
   assert.equal(r.variant, 'SELECTED_STATE');
-  assert.match(r.text, /^Jane, you've been selected for PW Verified\./);
+  assert.match(r.text, /^Congrats Jane! You've been selected for PW Verified, and we're excited to have you\./);
   assert.match(r.text, /Class of 2028 athletes from Texas have already committed, one class ahead of you/);
   const linkLen = r.text.match(/https:\/\/\S+/)[0].length;
   assert.ok(r.chars - linkLen < 450, 'short: the landing page carries the detail');
   assert.match(r.text, /https:\/\/\S+/);
   assert.ok(r.chars <= DM_MAX_CHARS);
-  assert.doesNotMatch(r.text, /—|\$\d/);
+  // CEO 2026-12-12: the DM names the $50 off; no other price, no code.
+  assert.match(r.text, /As a selected athlete, you get \$50 off your first year\./);
+  assert.doesNotMatch(r.text.replace('$50 off', ''), /—|\$\d|SELECTED50/);
 });
 test('everyone else is unchanged: never "selected"', () => {
   for (const flag of [undefined, false, 'true', 1]) {
@@ -52,11 +54,12 @@ test('CEO five DMs: name + selected first, class and state wording, link then si
   assert.match(r28n.text, /Your invitation shows some of the biggest commitments/);
   const r29n = buildClaimDmDetailed({ ...base, grad_year: 2029, state: null, selected_applicant: true });
   assert.equal(r29n.variant, 'SELECTED');
-  assert.match(r29n.text, /where ranked Class of 2028 athletes have committed/);
+  assert.match(r29n.text, /where ranked Class of 2028 Prospect Watch athletes have committed/);
   for (const r of [r30, r28n, r29n]) {
-    assert.match(r.text, /^Jane, you've been selected for PW Verified\./);
+    assert.match(r.text, /^Congrats Jane! You've been selected for PW Verified, and we're excited to have you\./);
     assert.match(r.text, /\n\nhttps:\/\/\S+\n\nStephanie, Prospect Watch$/);
-    assert.doesNotMatch(r.text, /—|\$\d|SELECTED50|Hey /);
+    assert.match(r.text, /we'd love to help you get there\. As a selected athlete, you get \$50 off your first year\./);
+    assert.doesNotMatch(r.text.replace('$50 off', ''), /—|\$\d|SELECTED50|Hey /);
   }
 });
 
