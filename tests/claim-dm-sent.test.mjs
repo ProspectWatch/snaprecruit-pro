@@ -28,8 +28,8 @@ test('MARK DM SENT, then "✓ DM sent · <date>" with Undo; a current member get
 
 test('records through the existing route with kind claim_dm and the current claim-DM version', () => {
   assert.match(html, /import \{render as renderClaimProfile, VERSION as CLAIM_DM_VERSION\} from '\/js\/pw-claim-profile\.mjs';/);
-  // The Selected DM (CEO 2026-12-12) records its own claim-DM version; every other DM 1 the current one.
-  assert.match(html, /postJSON\(API_OFFER,\{id:a\.id,kind:'claim_dm',sent:sent,version:a\._selectedDm\?SELECTED_CLAIM_VERSION:CLAIM_DM_VERSION,style:dmStyle,via:'enrichment'\}\)/);
+  // The commitment and Selected DMs (CEO 2026-12-12) record their own claim-DM versions; every other DM 1 the current one.
+  assert.match(html, /postJSON\(API_OFFER,\{id:a\.id,kind:'claim_dm',sent:sent,version:a\._commitDm\?COMMIT_DM_VERSION:a\._selectedDm\?SELECTED_CLAIM_VERSION:CLAIM_DM_VERSION,style:dmStyle,via:'enrichment'\}\)/);
   const sel = /var SELECTED_CLAIM_VERSION='([^']+)'/.exec(html);
   assert.ok(sel && /^pw-free-profile-claim\/\d{4}-\d{2}-\d{2}\.[a-z0-9.-]{1,40}$/.test(sel[1]), 'the Selected version passes the server version check');
   assert.match(html, /API_OFFER='\/api\/hs-athlete-offer-sent'/);

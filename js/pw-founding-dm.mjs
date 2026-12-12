@@ -375,3 +375,22 @@ export function renderTwoStepMessage2({ shortLink: link } = {}) {
 }
 /** Message 2's short link: the same /c/<code> invite page, ?s=2 for the two-step campaign. */
 export const twoStepShortLink = (id) => { const l = shortLink(id); return l ? `${l}?s=2` : ''; };
+
+// Commitment DM (CEO pop-up 2026-12-12, "One link"): every committed athlete, any sport, gets this instead of any
+// other DM. The /m/ short link opens the PW commitment questionnaire (pw-hs-dashboard /stories/commitment),
+// prefilled with name, class and school, with the free commitment graphic offer shown.
+export const COMMIT_DM_VERSION = 'pw-free-profile-claim/2026-12-12.commit-v1';
+export const COMMIT_SHORT_URL = 'https://verified.prospect-watch.com/m/';
+export function commitDm(a) {
+  const code = shortCode(a && a.id);
+  if (!a || a.committed !== true || !code) return null;
+  const first = cleanPart(splitName(a.name).first);
+  if (!first) return null;
+  const school = String(a.commit_school || '').replace(/\s+/g, ' ').trim();
+  return `Congratulations on your commitment${school ? ` to ${school}` : ''}, ${first}!\n\n`
+    + "We'd love to feature you on Prospect Watch. Fill out our commitment questionnaire and upload 2 to 3 photos you'd like us to use (your commitment graphic, a media day photo, an action shot) plus your highlight video:\n\n"
+    + `${COMMIT_SHORT_URL}${code}\n\n`
+    + 'No commitment graphic yet? We can make one for you. All we ask is that you help us spread the word about PW Verified.'
+    + (a.claimed === true ? '' : ' You can also claim your free Prospect Watch profile any time.') + '\n\n'
+    + 'Stephanie, Prospect Watch';
+}
