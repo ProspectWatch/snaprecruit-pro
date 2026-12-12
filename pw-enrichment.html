@@ -266,7 +266,6 @@
         <button class="fwToggle" id="igToggle" type="button" aria-pressed="false"><span class="dot"></span>HAS IG</button>
         <button class="fwToggle" id="snapToggle" type="button" aria-pressed="false"><span class="dot"></span>HAS SNAP</button>
         <button class="fwToggle" id="committedToggle" type="button" aria-pressed="false"><span class="dot"></span>COMMITTED</button>
-        <button class="fwToggle" id="selectedToggle" type="button" aria-pressed="false" title="Future Watch applicants who get the Selected DM (volleyball, Class of 2028 to 2030, not bought)"><span class="dot"></span>SELECTED</button>
       </div>
       <div class="toggleRow" style="grid-template-columns:1fr">
         <button class="fwToggle" id="uncommittedSortToggle" type="button" aria-pressed="false"><span class="dot"></span>SORT: UNCOMMITTED FIRST</button>
@@ -471,9 +470,9 @@ import {render as renderClaimProfile, VERSION as CLAIM_DM_VERSION} from '/js/pw-
   var list=$('list'), resMeta=$('resMeta'), resLabel=$('resLabel'), resCount=$('resCount');
   var stateIdle=$('stateIdle'), stateEmpty=$('stateEmpty'), stateErr=$('stateErr');
   var stateSel=$('state'), schoolInput=$('school'), missingInfoSel=$('missingInfo'), gradYearSel=$('gradYear'), fwToggle=$('fwToggle'), searchedRow=$('searchedRow');
-  var photoToggle=$('photoToggle'), igToggle=$('igToggle'), snapToggle=$('snapToggle'), committedToggle=$('committedToggle'), selectedToggle=$('selectedToggle'), moreBtn=$('moreBtn');
+  var photoToggle=$('photoToggle'), igToggle=$('igToggle'), snapToggle=$('snapToggle'), committedToggle=$('committedToggle'), moreBtn=$('moreBtn');
   var uncommittedSortToggle=$('uncommittedSortToggle');
-  var offerFilter='', memberFilter='non', claimedFilter='', fwOn=false, searchedFilter='', hasPhotoOn=false, hasIgOn=false, hasSnapOn=false, hasCommittedOn=false, selectedOn=false, uncommittedSortOn=false;
+  var offerFilter='', memberFilter='non', claimedFilter='', fwOn=false, searchedFilter='', hasPhotoOn=false, hasIgOn=false, hasSnapOn=false, hasCommittedOn=false, uncommittedSortOn=false;
   // "Load next 100" state; every request here (name term or not) is one
   // paginated PostgREST query, so pagination applies uniformly, unlike
   // Athlete Search where it's browse-mode only.
@@ -656,7 +655,6 @@ import {render as renderClaimProfile, VERSION as CLAIM_DM_VERSION} from '/js/pw-
       +(hasIgOn?'&has_instagram=1':'')
       +(hasSnapOn?'&has_snapchat=1':'')
       +(hasCommittedOn?'&has_committed=1':'')
-      +(selectedOn?'&selected=1':'')
       +(uncommittedSortOn?'&sort=uncommitted':'')
       +(searchedFilter?'&searched='+searchedFilter:'')
       +(offerFilter?'&offer='+offerFilter:'')
@@ -677,12 +675,12 @@ import {render as renderClaimProfile, VERSION as CLAIM_DM_VERSION} from '/js/pw-
     schoolInput.classList.toggle('filtering',!!school);
     missingInfoSel.classList.toggle('filtering',!!missingInfo);
     gradYearSel.classList.toggle('filtering',!!gradYear);
-    var key=term+' '+sport+' '+st+' '+school+' '+missingInfo+' '+gradYear+' '+fwOn+' '+hasPhotoOn+' '+hasIgOn+' '+hasSnapOn+' '+hasCommittedOn+' '+selectedOn+' '+uncommittedSortOn+' '+searchedFilter+' '+offerFilter+' '+memberFilter+' '+claimedFilter;
+    var key=term+' '+sport+' '+st+' '+school+' '+missingInfo+' '+gradYear+' '+fwOn+' '+hasPhotoOn+' '+hasIgOn+' '+hasSnapOn+' '+hasCommittedOn+' '+uncommittedSortOn+' '+searchedFilter+' '+offerFilter+' '+memberFilter+' '+claimedFilter;
     if(key===lastKey)return;
     lastKey=key;
     offset=0;hasMore=false;
     if(inflight)inflight.abort();
-    if(term.length<2&&!sport&&!st&&!school&&!missingInfo&&!gradYear&&!fwOn&&!hasPhotoOn&&!hasIgOn&&!hasSnapOn&&!hasCommittedOn&&!selectedOn&&!uncommittedSortOn&&!searchedFilter&&!offerFilter&&!claimedFilter&&memberFilter!=='only'){setState('idle');return}
+    if(term.length<2&&!sport&&!st&&!school&&!missingInfo&&!gradYear&&!fwOn&&!hasPhotoOn&&!hasIgOn&&!hasSnapOn&&!hasCommittedOn&&!uncommittedSortOn&&!searchedFilter&&!offerFilter&&!claimedFilter&&memberFilter!=='only'){setState('idle');return}
     var ctl=new AbortController();inflight=ctl;
     // A generation counter, not just AbortController: abort() only cancels a
     // fetch that's still pending; it has no effect once the response has
@@ -783,7 +781,7 @@ import {render as renderClaimProfile, VERSION as CLAIM_DM_VERSION} from '/js/pw-
     if(!append){
       if(!rows.length){
         var name=sport?sportLabel(sport):'';
-        var extraBits=[name,stateSel.value,gradYearSel.value?'Class of '+gradYearSel.value:'',fwOn?'Future Watch':'',hasPhotoOn?'Has Photo':'',hasIgOn?'Has Instagram':'',hasSnapOn?'Has Snapchat':'',hasCommittedOn?'Committed':'',selectedOn?'Selected':'',searchedFilter==='no'?'Unsearched':searchedFilter==='yes'?'Searched':'',offerFilter==='unsent'?'Not sent':offerFilter==='sent'?'Sent':offerFilter==='blocked'?"Can't DM":'']
+        var extraBits=[name,stateSel.value,gradYearSel.value?'Class of '+gradYearSel.value:'',fwOn?'Future Watch':'',hasPhotoOn?'Has Photo':'',hasIgOn?'Has Instagram':'',hasSnapOn?'Has Snapchat':'',hasCommittedOn?'Committed':'',searchedFilter==='no'?'Unsearched':searchedFilter==='yes'?'Searched':'',offerFilter==='unsent'?'Not sent':offerFilter==='sent'?'Sent':offerFilter==='blocked'?"Can't DM":'']
           .filter(Boolean).join(', ');
         $('emptyMsg').textContent=term.length>=2
           ?('No athletes match “'+term+'”'+(extraBits?' ('+extraBits+')':'')+'.')
@@ -1626,13 +1624,6 @@ import {render as renderClaimProfile, VERSION as CLAIM_DM_VERSION} from '/js/pw-
     hasCommittedOn=!hasCommittedOn;
     this.classList.toggle('on',hasCommittedOn);
     this.setAttribute('aria-pressed',String(hasCommittedOn));
-    clearTimeout(debounceT);runSearch();
-  });
-  // SELECTED (CEO 2026-12-12): only the Future Watch applicants who get the Selected DM.
-  selectedToggle.addEventListener('click',function(){
-    selectedOn=!selectedOn;
-    this.classList.toggle('on',selectedOn);
-    this.setAttribute('aria-pressed',String(selectedOn));
     clearTimeout(debounceT);runSearch();
   });
   uncommittedSortToggle.addEventListener('click',function(){
