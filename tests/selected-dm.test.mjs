@@ -68,12 +68,14 @@ test('an earlier Selected DM loads the new one; the current version counts as se
   const html = readFileSync(new URL('../pw-enrichment.html', import.meta.url), 'utf8');
   const grab = (n) => { const m = new RegExp(`function ${n}\\(a\\)\\{[^\\n]*\\}`).exec(html); assert.ok(m, n); return m[0]; };
   const mode = /function modeOf\(a\)\{[\s\S]*?\n  \}/.exec(html)[0];
-  const lib = new Function(`var SELECTED_CLAIM_VERSION='pw-free-profile-claim/2026-12-13.selected-v7',SELECTED_CLAIMED_DM_VERSION='pw-free-profile-claim/2026-12-13.selected-claimed-v7';function seqOf(){return {step:0}}\n${grab('selectedSent')}\n${grab('selectedOld')}\n${mode}\nreturn {modeOf,selectedOld};`)();
+  const lib = new Function(`var SELECTED_CLAIM_VERSION='pw-free-profile-claim/2026-12-13.selected-v7',SELECTED_CLAIMED_DM_VERSION='pw-free-profile-claim/2026-12-13.selected-claimed-v7';function seqOf(){return {step:0}}\n${grab('selectedSent')}\n${grab('selectedAny')}\n${grab('selectedOld')}\n${mode}\nreturn {modeOf,selectedOld};`)();
   const at = '2026-12-10T15:00:00Z';
   const old = { selected_applicant: true, claim_dm: { at, version: 'pw-free-profile-claim/2026-12-12.selected-v4' } };
-  assert.equal(lib.modeOf(old), 'selected'); assert.equal(lib.selectedOld(old), true);
-  assert.equal(lib.modeOf({ ...old, claimed: true }), 'selected_claimed');
-  const cur = { selected_applicant: true, claim_dm: { at, version: 'pw-free-profile-claim/2026-12-13.selected-v7' } };
+  // Claimed: the new Selected DM loads. Unclaimed (CEO 2026-12-13 "claim DM ... any non claimed athletes"): claim DM 1.
+  assert.equal(lib.modeOf({ ...old, claimed: true }), 'selected_claimed'); assert.equal(lib.selectedOld(old), true);
+  assert.equal(lib.modeOf(old), 'dm1');
+  assert.equal(lib.modeOf({ selected_applicant: true }), 'dm1', 'first contact is always the claim DM');
+  const cur = { selected_applicant: true, claimed: true, claim_dm: { at, version: 'pw-free-profile-claim/2026-12-13.selected-v7' } };
   assert.equal(lib.modeOf(cur), 'selected_done');
   assert.equal(lib.modeOf({ claimed: true, selected_applicant: true, claim_dm: { at, version: 'pw-free-profile-claim/2026-12-13.selected-claimed-v7' } }), 'selected_done');
   assert.match(html, /var SELECTED_CLAIM_VERSION='pw-free-profile-claim\/2026-12-13\.selected-v7';/);

@@ -11,7 +11,7 @@ const fn = (name) => {
   assert.ok(m, name);
   return m[0];
 };
-const make = (style) => new Function('holdText', 'renderClaimProfile', `var dmStyle='${style}';function shortDay(iso){return iso?String(iso).slice(5,10):''}\n${fn('seqOf')}\n${fn('modeOf')}\n${fn('memberHeld')}\n${fn('memberText')}\n${fn('dmFor')}\nreturn { modeOf, dmFor };`)((r) => 'HOLD ' + (r || []).join(','), render);
+const make = (style) => new Function('holdText', 'renderClaimProfile', `var dmStyle='${style}';function shortDay(iso){return iso?String(iso).slice(5,10):''}\nfunction selectedAny(a){return !!(a&&a.claim_dm&&a.claim_dm.at&&/selected/.test(String(a.claim_dm.version||'')))}\n${fn('seqOf')}\n${fn('modeOf')}\n${fn('memberHeld')}\n${fn('memberText')}\n${fn('dmFor')}\nreturn { modeOf, dmFor };`)((r) => 'HOLD ' + (r || []).join(','), render);
 const lib = make('standard');
 const base = { contact_hold: false, offer_refused: false, claim_reply_checked: true, profile_unclaimed: true, id: '00000000-0000-4000-8000-000000000001', sport: 'volleyball', name: 'Avery Sample', grad_year: 2029 };
 
