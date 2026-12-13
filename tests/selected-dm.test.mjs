@@ -8,7 +8,7 @@ test('applicant gets the SELECTED DM: CEO 2026-12-13 wording, under the cap, sho
   assert.equal(r.variant, 'SELECTED_STATE');
   assert.match(r.text, /^Hey Jane! It's Stuart from Prospect Watch\. You've been selected for PW Verified\./);
   assert.match(r.text, /Activate your membership with SELECTED50 to save \$50\. Your first year is \$149 USD, then \$199 USD annually, plus tax\. This offer is for a limited time\./);
-  assert.match(r.text, /Open your personal invitation \u{1F447}\nhttps:\/\/verified\.prospect-watch\.com\/s\/\S+\n\nWe look forward to supporting you on your NCAA volleyball journey!\nStuart$/u);
+  assert.match(r.text, /Open your personal invitation \u{1F447}\nhttps:\/\/verified\.prospect-watch\.com\/s\/\S+\n\nStuart Brown\nProspect Watch\nCo-Founder$/u);
   assert.ok(r.chars <= DM_MAX_CHARS);
   assert.doesNotMatch(r.text, /—|72 hours|message coaches|best fits|current NCAA players|Player Impact Rating/i);
 });
@@ -51,6 +51,12 @@ test('every class and state gets the same Selected DM', () => {
 test('Selected DM pastes the short /s/ link (CEO 2026-12-12), never the long invite link', async () => {
   const { buildClaimDmDetailed: b } = await import('../js/pw-founding-dm.mjs');
   const r = b({ id: '33b6113f-cc1a-4d32-b6fd-cf20fc57d3ad', name: 'Zelaya Conley-steger', sport: 'volleyball', grad_year: 2028, state: 'AL', contact_hold: false, selected_applicant: true });
-  assert.match(r.text, /\nhttps:\/\/verified\.prospect-watch\.com\/s\/33b6113fcc\n\nWe look forward/);
+  assert.match(r.text, /\nhttps:\/\/verified\.prospect-watch\.com\/s\/33b6113fcc\n\nStuart Brown/);
   assert.doesNotMatch(r.text, /\/invite\?/);
+});
+
+test('the Selected DM fits Instagram for a long first name', () => {
+  const r = buildClaimDmDetailed({ ...base, name: 'Maximiliana-Josephine Doe', selected_applicant: true });
+  assert.match(r.variant, /^SELECTED/);
+  assert.ok(r.chars <= DM_MAX_CHARS);
 });
