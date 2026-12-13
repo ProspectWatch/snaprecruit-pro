@@ -4,12 +4,15 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { render, SPORT_WORD } from '../js/pw-claim-profile.mjs';
 const base = { athleteFirst: 'Avery', gradYear: 2029, athleteId: '00000000-0000-4000-8000-000000000001', eligibilityChecked: true, suppressionChecked: true, profileUnclaimed: true };
-const MEMBER = /Optional Athlete Center membership includes advanced recruiting tools, such as research on D1 volleyball programs\./;
+// CEO 2026-12-13 hybrid claim DM: the PW Verified and Founding Athlete line is the women's volleyball-only sentence.
+const MEMBER = /let you know if we can fast-track your PW Verified status and our Founding Athlete offer\./;
 
 test('girls volleyball: the approved DM, unchanged', () => {
   for (const sport of [undefined, 'volleyball', 'Volleyball']) {
     const r = render({ ...base, sport }, { channel: 'dm' });
     assert.equal(r.ok, true); assert.match(r.body, /Class of 2029 volleyball profile/); assert.match(r.body, MEMBER);
+    assert.match(r.body, /^Hey Avery! It's Stuart from Prospect Watch\. I enjoyed checking out your content/);
+    assert.match(r.body, /\n\nStuart Brown\nProspect Watch\nCo-Founder$/);
   }
 });
 test('every other sport: its own sport word, no membership sentence', () => {
@@ -18,7 +21,7 @@ test('every other sport: its own sport word, no membership sentence', () => {
     for (const audience of ['athlete', 'guardian']) {
       const r = render({ ...base, sport: key }, { channel: 'dm', audience });
       assert.equal(r.ok, true, key); assert.match(r.body, new RegExp(`Class of 2029 ${word} profile`)); assert.doesNotMatch(r.body, MEMBER, key);
-      assert.doesNotMatch(r.body, /—/);
+      assert.doesNotMatch(r.body, /—/); assert.doesNotMatch(r.body, /Founding|PW Verified/, key);
     }
   }
   assert.doesNotMatch(render({ ...base, sport: 'volleyball', gender: 'M' }, { channel: 'dm' }).body, MEMBER, 'boys volleyball');

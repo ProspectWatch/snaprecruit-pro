@@ -60,3 +60,22 @@ test('the Selected DM fits Instagram for a long first name', () => {
   assert.match(r.variant, /^SELECTED/);
   assert.ok(r.chars <= DM_MAX_CHARS);
 });
+
+// CEO 2026-12-13 ("Load the new one for them and I'll decide"): an athlete sent an EARLIER Selected DM gets the
+// current one loaded; only the current versions count as sent.
+test('an earlier Selected DM loads the new one; the current version counts as sent', async () => {
+  const { readFileSync } = await import('node:fs');
+  const html = readFileSync(new URL('../pw-enrichment.html', import.meta.url), 'utf8');
+  const grab = (n) => { const m = new RegExp(`function ${n}\\(a\\)\\{[^\\n]*\\}`).exec(html); assert.ok(m, n); return m[0]; };
+  const mode = /function modeOf\(a\)\{[\s\S]*?\n  \}/.exec(html)[0];
+  const lib = new Function(`var SELECTED_CLAIM_VERSION='pw-free-profile-claim/2026-12-13.selected-v7',SELECTED_CLAIMED_DM_VERSION='pw-free-profile-claim/2026-12-13.selected-claimed-v7';function seqOf(){return {step:0}}\n${grab('selectedSent')}\n${grab('selectedOld')}\n${mode}\nreturn {modeOf,selectedOld};`)();
+  const at = '2026-12-10T15:00:00Z';
+  const old = { selected_applicant: true, claim_dm: { at, version: 'pw-free-profile-claim/2026-12-12.selected-v4' } };
+  assert.equal(lib.modeOf(old), 'selected'); assert.equal(lib.selectedOld(old), true);
+  assert.equal(lib.modeOf({ ...old, claimed: true }), 'selected_claimed');
+  const cur = { selected_applicant: true, claim_dm: { at, version: 'pw-free-profile-claim/2026-12-13.selected-v7' } };
+  assert.equal(lib.modeOf(cur), 'selected_done');
+  assert.equal(lib.modeOf({ claimed: true, selected_applicant: true, claim_dm: { at, version: 'pw-free-profile-claim/2026-12-13.selected-claimed-v7' } }), 'selected_done');
+  assert.match(html, /var SELECTED_CLAIM_VERSION='pw-free-profile-claim\/2026-12-13\.selected-v7';/);
+  assert.match(html, /New Selected DM ready \(earlier one sent\)/);
+});

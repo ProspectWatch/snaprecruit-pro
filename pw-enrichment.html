@@ -473,7 +473,7 @@ html.sheetOpen,html.sheetOpen body{overflow:hidden}
 import {buildSuggestions} from '/js/snaprecruit-core.mjs';
 import {holdText, buildClaimDmDetailed, commitDm, COMMIT_DM_VERSION, selectedClaimedDm, SELECTED_CLAIMED_DM_VERSION} from '/js/pw-founding-dm.mjs';
 // The Selected DM (CEO 2026-12-11/12) is recorded as a claim-DM version, so DM 1 and the follow-up timing work as before.
-var SELECTED_CLAIM_VERSION='pw-free-profile-claim/2026-12-12.selected-v4';
+var SELECTED_CLAIM_VERSION='pw-free-profile-claim/2026-12-13.selected-v7';
 import {render as renderClaimProfile, VERSION as CLAIM_DM_VERSION} from '/js/pw-claim-profile.mjs';
 (function(){
   var KEY='ms-hs-api-key';
@@ -837,7 +837,7 @@ import {render as renderClaimProfile, VERSION as CLAIM_DM_VERSION} from '/js/pw-
       var cm=a.dm_seq&&a.dm_seq.blocked?'':modeOf(a);
       var pill=a.dm_seq&&a.dm_seq.blocked?'<span class="apill blk">'+esc(a.dm_seq.label)+'</span>'
         :cm==='selected_done'?'<span class="apill done mut wrap sel">'+esc(dmSentLabel(a.claim_dm.at).replace('DM sent','Selected DM sent'))+'</span>'
-        :(cm==='selected'||cm==='selected_claimed')&&a.ig_handle&&!a.contact_hold?'<span class="apill todo wrap sel">Selected DM: not sent</span>'
+        :(cm==='selected'||cm==='selected_claimed')&&a.ig_handle&&!a.contact_hold?'<span class="apill todo wrap sel">'+(selectedOld(a)?'New Selected DM ready (earlier one sent)':'Selected DM: not sent')+'</span>'
         :cm==='commit_done'?'<span class="apill done mut wrap">'+esc(dmSentLabel(a.claim_dm.at).replace('DM sent','Commit DM sent'))+'</span>'
         :cm==='commit'&&a.ig_handle&&!a.contact_hold?'<span class="apill todo wrap">Commit DM: not sent</span>'
         :a.claim_dm&&a.claim_dm.at?'<span class="apill done mut">'+esc(dmSentLabel(a.claim_dm.at))+'</span>'
@@ -899,7 +899,11 @@ import {render as renderClaimProfile, VERSION as CLAIM_DM_VERSION} from '/js/pw-
   }
   // Selected DM (CEO 2026-12-12): every non-member volleyball athlete in 2028 to 2030 gets it once, whatever claim DM
   // went before (DM 1, the follow-up, or nothing). Sent = the newest claim_dm record is a Selected version.
-  function selectedSent(a){return !!(a&&a.claim_dm&&a.claim_dm.at&&/selected/.test(String(a.claim_dm.version||'')))}
+  // CEO 2026-12-13: an athlete sent an EARLIER Selected DM gets the current one loaded too (Stuart decides per athlete
+  // whether to send it). Only the current two versions count as sent; an older Selected version is selectedOld.
+  function selectedSent(a){var v=String((a&&a.claim_dm&&a.claim_dm.at&&a.claim_dm.version)||'');return v===SELECTED_CLAIM_VERSION||v===SELECTED_CLAIMED_DM_VERSION}
+  function selectedOld(a){return !!(a&&a.claim_dm&&a.claim_dm.at&&/selected/.test(String(a.claim_dm.version||''))&&!selectedSent(a))}
+  function oldSelNote(a){return selectedOld(a)?'An earlier Selected DM went '+(shortDay(a.claim_dm.at)||'before')+'. The new version is loaded; send it only if you want to. ':''}
   // Commitment DM (CEO 2026-12-12): every committed athlete, any sport, ahead of every other DM. Sent = the newest
   // claim_dm record is the commitment version.
   function commitSent(a){return !!(a&&a.claim_dm&&a.claim_dm.at&&/commit/.test(String(a.claim_dm.version||'')))}
@@ -924,8 +928,8 @@ import {render as renderClaimProfile, VERSION as CLAIM_DM_VERSION} from '/js/pw-
     if(m==='commit_done')return 'Commitment DM sent'+(shortDay(a.claim_dm.at)?' \u00b7 '+shortDay(a.claim_dm.at):'')+'.';
     if(m==='commit')return bits.concat('Next: the commitment DM.').join(' ');
     if(m==='selected_done')return 'Selected DM sent'+(shortDay(a.claim_dm.at)?' \u00b7 '+shortDay(a.claim_dm.at):'')+'.';
-    if(m==='selected')bits.push('Next: the Selected DM.');
-    if(m==='selected_claimed')return 'Claimed.'+(a.sales_dm_at?' Sales DM sent '+shortDay(a.sales_dm_at)+'.':'')+' Next: the Selected DM for claimed athletes.';
+    if(m==='selected')bits.push(oldSelNote(a)+'Next: the Selected DM.');
+    if(m==='selected_claimed')return 'Claimed.'+(a.sales_dm_at?' Sales DM sent '+shortDay(a.sales_dm_at)+'.':'')+' '+oldSelNote(a)+'Next: the Selected DM for claimed athletes.';
     if(m==='followup')bits.push('Next: the follow-up.');
     if(m==='done')bits.push('Claim sequence complete.');
     return bits.join(' ');

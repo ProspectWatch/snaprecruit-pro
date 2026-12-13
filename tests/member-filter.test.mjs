@@ -27,13 +27,14 @@ test('the Founding offer is never drafted for a current member or an unchecked r
   const eligible = { contact_hold: false, offer_refused: false, claim_reply_checked: true, profile_unclaimed: true, id: '00000000-0000-4000-8000-000000000001', sport: 'volleyball', name: 'Avery Sample', grad_year: 2029, fw_dm_rank: 14 };
   const draft = lib.dmFor(eligible);
   assert.equal(draft.ok, true);
-  assert.match(draft.text, /Class of 2029 volleyball profile, and I'd love to invite you to claim it/);
-  assert.match(draft.text, /profile for FREE to review/);
-  assert.match(draft.text, /Optional Athlete Center membership includes advanced recruiting tools, such as research on D1 volleyball programs\./);
+  assert.match(draft.text, /would like to invite you to claim your free Prospect Watch Class of 2029 volleyball profile/);
+  assert.match(draft.text, /DM me back once you've claimed it\./);
+  assert.match(draft.text, /fast-track your PW Verified status and our Founding Athlete offer\./);
   assert.doesNotMatch(draft.text, /compare their performance with college players/);
   assert.ok([...draft.text].length <= 700);
   assert.match(draft.text, /claim\?id=00000000-0000-4000-8000-000000000001/);
-  assert.doesNotMatch(draft.text, /Founding|ranked/);
+  // The hybrid claim DM (CEO 2026-12-13) names the Founding Athlete offer, but never a price, code or rank.
+  assert.doesNotMatch(draft.text, /ranked|SELECTED50|\$\d/);
   for (const hold of [{profile_unclaimed:false}, {claim_reply_checked:false}, {dm2:{replied:'2026-11-16'}}]) {
     assert.equal(lib.dmFor({...eligible,...hold}).ok, false);
   }

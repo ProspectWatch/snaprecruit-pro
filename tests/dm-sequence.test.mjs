@@ -17,10 +17,10 @@ const base = { contact_hold: false, offer_refused: false, claim_reply_checked: t
 
 test('DM 1, to the athlete or to the parent (approved copy only)', () => {
   assert.equal(lib.modeOf(base), 'dm1');
-  assert.match(lib.dmFor(base).text, /Hey Avery, it's Stephanie/);
+  assert.match(lib.dmFor(base).text, /Hey Avery! It's Stuart/);
   const parent = make('guardian').dmFor(base);
   assert.equal(parent.ok, true);
-  assert.match(parent.text, /Hey Avery's family, it's Stephanie/);
+  assert.match(parent.text, /Hey Avery's family! It's Stuart/);
 });
 
 test('after DM 1: wait for the follow-up, then the one approved follow-up, then complete', () => {

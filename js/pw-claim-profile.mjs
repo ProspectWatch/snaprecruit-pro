@@ -5,7 +5,7 @@
  * Call only AFTER the application's existing recipient/consent/suppression gates.
  * This module adds validation; it does not replace or waive those gates.
  */
-const VERSION = 'pw-free-profile-claim/2026-11-18.v3-email';
+const VERSION = 'pw-free-profile-claim/2026-12-13.v4-stuart';
 const BASE = 'https://verified.prospect-watch.com';
 const CONTACT = 'stephanie@prospect-watch.com';
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -94,39 +94,39 @@ function render(ctx = {}, opts = {}) {
   if (channel === 'email' && opts.includeFooter && (!clean(ctx.marketingFooter) || /\[[^\]]+\]|\{\{/.test(ctx.marketingFooter))) reasons.push('Supply the existing recipient-specific PW Office marketing footer without placeholders.');
   if (reasons.length) return result(null, null);
   const toGuardian = audience === 'guardian';
+  // Free-profile DMs come from Stuart (CEO 2026-12-13, hybrid claim DM). Emails stay signed by Stephanie.
   const greeting = channel === 'dm'
-    ? `Hey ${toGuardian ? (parent ? `${parent} and ${first}` : `${first}'s family`) : first}, it's Stephanie from Prospect Watch.`
+    ? `Hey ${toGuardian ? (parent ? `${parent} and ${first}` : `${first}'s family`) : first}! It's Stuart from Prospect Watch.`
     : `Hi ${toGuardian ? (parent ? `${parent} and ${first}` : `${first}'s family`) : first},`;
+  const SIGN = 'Stuart Brown\nProspect Watch\nCo-Founder';
   const possessive = toGuardian ? `${first}'s` : 'your';
   const profile = toGuardian ? `${first}'s` : 'Your';
   let body, subject = null;
   if (variant === 'followup') {
     const intro = channel === 'dm' ? greeting : `${greeting}\n\nIt's Stephanie from Prospect Watch.`;
-    body = `${intro}\n\nJust following up with the link to claim ${possessive} free Prospect Watch profile:\n${link}\n\nNo purchase is required. Reply if you need help; otherwise, I'll leave it with you and won't send another claim reminder.`;
-    if (channel === 'dm') body += `\n\n${CONTACT}`;
+    body = `${intro}\n\nJust following up with the link to claim ${possessive} free Prospect Watch profile:\n${link}\n\nNo purchase is required. ${channel === 'dm' ? 'DM me back' : 'Reply'} if you need help; otherwise, I'll leave it with you and won't send another claim reminder.`;
+    if (channel === 'dm') body += `\n\n${SIGN}`;
     else { subject = `The link to claim ${first}'s free Prospect Watch profile`; body += `\n\nStephanie\nProspect Watch\n${CONTACT}`; }
   } else if (variant === 'general') {
     const playerProfile = `${possessive}${grad ? ` Class of ${grad}` : ''} ${channel === 'dm' ? sport : 'volleyball'} profile`;
+    const playerProfileFree = `${possessive} free Prospect Watch${grad ? ` Class of ${grad}` : ''} ${sport} profile`;
     if (channel === 'dm') {
-      body = `${greeting}
-
-We've built ${playerProfile}, and I'd love to invite ${toGuardian ? 'your family' : 'you'} to claim it!
-
-Claim ${possessive} profile for FREE to review ${toGuardian ? 'the' : 'your'} information and add stats and highlights.
-${memberLine ? `
-Optional Athlete Center membership includes advanced recruiting tools, such as research on D1 volleyball programs.
-` : ''}
-${toGuardian ? 'Claim the profile here:' : 'Claim yours here:'}
+      // CEO 2026-12-13 hybrid claim DM: short, personal, one link. The PW Verified and Founding Athlete line is only
+      // for women's volleyball (the Founding offer is volleyball-only); every other sport gets a plain next step.
+      const next = memberLine
+        ? `I'll take a personal look and let you know if we can fast-track ${toGuardian ? `${first}'s` : 'your'} PW Verified status and our Founding Athlete offer.`
+        : "I'll take a personal look and let you know the next steps.";
+      body = `${greeting} I enjoyed checking out ${toGuardian ? `${first}'s` : 'your'} content and would like to invite ${toGuardian ? 'your family' : 'you'} to claim ${playerProfileFree}:
 ${link}
 
-Questions? I'm happy to help!
+DM me back once ${toGuardian ? "it's claimed" : "you've claimed it"}. ${next}
 
-Stephanie | Prospect Watch`;
+${SIGN}`;
     } else {
       subject = toGuardian ? `${first}'s Prospect Watch volleyball profile is ready` : `${first}, your Prospect Watch volleyball profile is ready`;
       // CEO final email correction, 2026-11-18. Free profile and paid
       // membership are kept apart, and every line is checked against the
-      // production plan in lib/acFeatures.js: Playing Profile (stats, photos,
+      // production plan in lib/acFeatures.js: Player Profile (stats, photos,
       // video) and the Recruiting Roadmap are 'free'; School Intelligence,
       // Athlete Intelligence and Find Schools (college research) are 'member'.
       // No price here: pricing, renewal and eligibility live on the offer page.
