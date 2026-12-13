@@ -112,7 +112,11 @@
 .stateBox p{margin:0;font-size:13px;line-height:1.55;max-width:300px}
 .stateBox .retry{width:auto;padding:0 24px;height:44px;margin-top:4px}
 /* detail sheet */
-#detailScrim .sheet{max-height:86vh;overflow-y:auto;-webkit-overflow-scrolling:touch}
+#detailScrim .sheet{max-height:86vh;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
+/* While a profile is open the list behind it stays put (CEO 2026-12-12 screen recording: a drag on the open
+   profile scrolled the list behind it, and the profile reopened halfway down). */
+#detailScrim{overscroll-behavior:contain;touch-action:pan-y}
+html.sheetOpen,html.sheetOpen body{overflow:hidden}
 .drow{display:flex;align-items:baseline;justify-content:space-between;gap:14px;padding:11px 0;border-bottom:1px solid var(--ms-border)}
 .drow:last-child{border-bottom:0}
 .drow .dl{flex:0 0 auto;font-size:10px;font-weight:700;letter-spacing:.18em;text-transform:uppercase;color:var(--ms-muted)}
@@ -1074,6 +1078,8 @@ import {render as renderClaimProfile, VERSION as CLAIM_DM_VERSION} from '/js/pw-
     dmStyle='standard';
     refreshDm(a);loadSales(a);
     $('detailScrim').hidden=false;
+    // Every profile opens at its top (photo and name), never where the last one was scrolled to.
+    $('detailScrim').querySelector('.sheet').scrollTop=0;
   }
   // Quick actions on the list (CEO 2026-12-01): open Instagram, open Snapchat (copies the handle) or add one, and
   // confirm a Snapchat the bulk screenshot scan suggested, without opening the profile.
@@ -1161,6 +1167,10 @@ import {render as renderClaimProfile, VERSION as CLAIM_DM_VERSION} from '/js/pw-
     if(b)openDetail(lastRows[+b.getAttribute('data-i')]);
   });
   $('dClose').addEventListener('click',function(){$('detailScrim').hidden=true});
+  // Lock the page behind an open profile, so a drag scrolls the profile and not the list. Follows the hidden
+  // attribute, so every way of closing (Close, tapping outside) unlocks it.
+  new MutationObserver(function(){document.documentElement.classList.toggle('sheetOpen',!$('detailScrim').hidden)})
+    .observe($('detailScrim'),{attributes:true,attributeFilter:['hidden']});
   $('detailScrim').addEventListener('click',function(e){if(e.target===this)this.hidden=true});
   $('dCopy').addEventListener('click',function(){
     var btn=this;
