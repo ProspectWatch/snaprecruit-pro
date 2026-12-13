@@ -6,9 +6,9 @@ const base = { id: '0a1b2c3d-1111-2222-3333-444455556666', name: 'Jane Doe', spo
 test('applicant gets the SELECTED DM: CEO 2026-12-13 wording, under the cap, short link, no em dash', () => {
   const r = buildClaimDmDetailed({ ...base, selected_applicant: true });
   assert.equal(r.variant, 'SELECTED_STATE');
-  assert.match(r.text, /^Hey Jane! It's Stephanie from Prospect Watch\. You've been selected for PW Verified\./);
+  assert.match(r.text, /^Hey Jane! It's Stuart from Prospect Watch\. You've been selected for PW Verified\./);
   assert.match(r.text, /Activate your membership with SELECTED50 to save \$50\. Your first year is \$149 USD, then \$199 USD annually, plus tax\. This offer is for a limited time\./);
-  assert.match(r.text, /Open your personal invitation \u{1F447}\nhttps:\/\/verified\.prospect-watch\.com\/s\/\S+\n\nWe look forward to supporting you on your NCAA volleyball journey!\nStephanie$/u);
+  assert.match(r.text, /Open your personal invitation \u{1F447}\nhttps:\/\/verified\.prospect-watch\.com\/s\/\S+\n\nWe look forward to supporting you on your NCAA volleyball journey!\nStuart$/u);
   assert.ok(r.chars <= DM_MAX_CHARS);
   assert.doesNotMatch(r.text, /—|72 hours|message coaches|best fits|current NCAA players|Player Impact Rating/i);
 });
@@ -26,7 +26,7 @@ test('a contact hold still blocks the SELECTED DM', () => {
 test('class of 2028 leads with the commitments; 2027 and 2031 applicants get no SELECTED DM', () => {
   const r = buildClaimDmDetailed({ ...base, grad_year: 2028, selected_applicant: true });
   assert.equal(r.variant, 'SELECTED_2028_STATE');
-  assert.match(r.text, /^Hey Jane! It's Stephanie/);
+  assert.match(r.text, /^Hey Jane! It's Stuart/);
   for (const y of [2026, 2027, 2031]) assert.doesNotMatch(buildClaimDmDetailed({ ...base, grad_year: y, selected_applicant: true }).variant, /^SELECTED/);
 });
 
