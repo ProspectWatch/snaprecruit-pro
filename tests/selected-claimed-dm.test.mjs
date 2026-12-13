@@ -5,20 +5,19 @@ import { selectedClaimedDm, selectedClaimedEventLine, SELECTED_CLAIMED_DM_VERSIO
 
 const a = { id: '91771904-f4aa-4aaa-8aaa-aaaaaaaaaaaa', name: 'Abigail Zichella', sport: 'volleyball', grad_year: 2029 };
 
-test('approved copy, regional finals line at the bottom on Dec 13 ET', () => {
-  const t = selectedClaimedDm(a, new Date('2026-12-13T23:00:00Z'));
-  assert.ok(t.startsWith("Hey Abigail! Congrats, you've been selected for PW Verified!"));
-  assert.ok(t.includes('you get $50 off your first year:\nhttps://verified.prospect-watch.com/s/91771904f4'));
-  assert.ok(t.includes('Check out our IG posts at @_prospectwatch to learn more about our Athlete and School Intelligence.'));
-  assert.ok(t.endsWith('Are you watching the NCAA regional finals today? Four Final Four spots are on the line!\n\nStephanie, Prospect Watch'));
-  assert.ok(!t.includes('—'));
+// CEO 2026-12-13 (pop-up "Both"): claimed athletes get the same Selected DM as everyone selected; no event line.
+test('claimed athletes get the shared Selected DM, any date', async () => {
+  const { selectedDmText } = await import('../js/pw-founding-dm.mjs');
+  for (const d of ['2026-12-13T23:00:00Z', '2026-12-21T15:00:00Z']) {
+    const t = selectedClaimedDm(a, new Date(d));
+    assert.equal(t, selectedDmText('Abigail', 'https://verified.prospect-watch.com/s/91771904f4'));
+    assert.doesNotMatch(t, /—|Final Four|regional/);
+  }
 });
 
-test('the event line follows the calendar (ET) and never goes stale', () => {
-  assert.match(selectedClaimedEventLine(new Date('2026-12-14T04:59:00Z')), /regional finals/); // 11:59 PM ET Dec 13
-  assert.equal(selectedClaimedEventLine(new Date('2026-12-14T05:01:00Z')), 'Are you ready for the NCAA Final Four this week?');
+test('the event line helper still follows the calendar (ET)', () => {
+  assert.match(selectedClaimedEventLine(new Date('2026-12-14T04:59:00Z')), /regional finals/);
   assert.equal(selectedClaimedEventLine(new Date('2026-12-20T15:00:00Z')), '');
-  assert.ok(selectedClaimedDm(a, new Date('2026-12-21T15:00:00Z')).endsWith('Intelligence.\n\nStephanie, Prospect Watch'));
 });
 
 test('the version counts as a Selected DM and is a valid claim-DM version', () => {

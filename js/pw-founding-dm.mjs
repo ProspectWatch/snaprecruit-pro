@@ -228,7 +228,20 @@ export const HOLD_REASON_TEXT = {
 };
 export const holdText = (reasons) => 'Do not message this athlete: ' + ((reasons && reasons.length ? reasons : ['unknown']).map((r) => HOLD_REASON_TEXT[r] || r).join('; ')) + '.';
 
-export const SELECTED_DM_VERSION = 'pw-selected-dm/2026-12-12.v4';
+export const SELECTED_DM_VERSION = 'pw-selected-dm/2026-12-13.v5';
+// CEO 2026-12-13 ("IG Dm version", pop-ups "Use corrected DM" and "Both"): one Selected DM for every selected athlete,
+// claimed or not. It names only features members can use today (coach messaging, School Fit, PIR and the current-NCAA
+// comparison are staff-only), and has no 72-hour line because most DM recipients never got the invitation email.
+export function selectedDmText(first, link) {
+  return [
+    `Hey ${first}! It's Stephanie from Prospect Watch. You've been selected for PW Verified.`,
+    "Coaches narrow their recruiting lists quickly. When you join, our staff reviews your film, academics and athletic info. Your PW Verified badge helps you stand out and signals to coaches that you're on track and serious about NCAA volleyball.",
+    'The PW Athlete Center helps you decide which schools to look at and why. Compare your high school season with the high school seasons of players at your position who went on to NCAA Division I, see who programs recruit at your position and where their players came from.',
+    'Activate your membership with SELECTED50 to save $50. Your first year is $149 USD, then $199 USD annually, plus tax. This offer is for a limited time.',
+    `Open your personal invitation \u{1F447}\n${link}`,
+    'We look forward to supporting you on your NCAA volleyball journey!\nStephanie',
+  ].join('\n\n');
+}
 // Class of 2028 volleyball athletes with a committed school and a published Future Watch rank (1 to 100 in their state and class), counted Dec 11, 2026. Update when recounted.
 const COMMITTED_2028_RANKED = 311;
 // States whose invite page shows a Class of 2028 commitments list (two or more committed athletes with a school logo),
@@ -269,7 +282,7 @@ export function buildClaimDmDetailed(a, sportLabel = (s) => s) {
       const stateName = SELECTED_STATES.has(code) ? stateNameOf(code) : null;
       const body = selectedDmBody(g, stateName);
       if (body) {
-        const t = `${SEL_OPEN}\n\n${body}\n\n${SEL_CLOSE}`.replace('{firstName}', first).replace('{personalLink}', selectedLink(a));
+        const t = selectedDmText(first, selectedLink(a));
         if (count(t) <= DM_MAX_CHARS) return { text: t, variant: `${g === 2028 ? 'SELECTED_2028' : 'SELECTED'}${stateName ? '_STATE' : ''}`, version: SELECTED_DM_VERSION, chars: count(t), features: [] };
       }
     }
@@ -399,7 +412,7 @@ export function commitDm(a) {
 // of 2028 to 2030, not a member, no Selected DM yet (the old sales DM may have gone). Athlete only. The event line
 // sits at the bottom and follows the NCAA calendar so it never goes out stale: regional finals through Sun Dec 13
 // (ET), the Final Four from Mon Dec 14 through Sat Dec 19, then no event line.
-export const SELECTED_CLAIMED_DM_VERSION = 'pw-free-profile-claim/2026-12-13.selected-claimed-v1';
+export const SELECTED_CLAIMED_DM_VERSION = 'pw-free-profile-claim/2026-12-13.selected-claimed-v2';
 export const PW_IG = '@_prospectwatch';
 const etDay = (now) => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York', year: 'numeric', month: '2-digit', day: '2-digit' }).format(now);
 export function selectedClaimedEventLine(now = new Date()) {
@@ -412,12 +425,5 @@ export function selectedClaimedDm(a, now = new Date()) {
   const { first } = splitName(a && a.name);
   const link = selectedLink(a || {});
   if (!first || !link) return '';
-  const event = selectedClaimedEventLine(now);
-  return [
-    `Hey ${first}! Congrats, you've been selected for PW Verified!`,
-    `You've already claimed your Prospect Watch profile, so you're one step away. Coaches look for PW Verified to see athletes who are on track and serious about recruiting. As a selected athlete, you get $50 off your first year:\n${link}`,
-    `Check out our IG posts at ${PW_IG} to learn more about our Athlete and School Intelligence.`,
-    event,
-    'Stephanie, Prospect Watch',
-  ].filter(Boolean).join('\n\n');
+  return selectedDmText(first, link);
 }
