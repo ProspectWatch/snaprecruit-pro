@@ -394,3 +394,30 @@ export function commitDm(a) {
     + (a.claimed === true ? '' : ' You can also claim your free Prospect Watch profile any time.') + '\n\n'
     + 'Stephanie, Prospect Watch';
 }
+
+// Selected DM for an athlete who already CLAIMED her profile (CEO 2026-12-13, approved by pop-up): volleyball, Class
+// of 2028 to 2030, not a member, no Selected DM yet (the old sales DM may have gone). Athlete only. The event line
+// sits at the bottom and follows the NCAA calendar so it never goes out stale: regional finals through Sun Dec 13
+// (ET), the Final Four from Mon Dec 14 through Sat Dec 19, then no event line.
+export const SELECTED_CLAIMED_DM_VERSION = 'pw-free-profile-claim/2026-12-13.selected-claimed-v1';
+export const PW_IG = '@_prospectwatch';
+const etDay = (now) => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York', year: 'numeric', month: '2-digit', day: '2-digit' }).format(now);
+export function selectedClaimedEventLine(now = new Date()) {
+  const d = etDay(now);
+  if (d <= '2026-12-13') return 'Are you watching the NCAA regional finals today? Four Final Four spots are on the line!';
+  if (d <= '2026-12-19') return 'Are you ready for the NCAA Final Four this week?';
+  return '';
+}
+export function selectedClaimedDm(a, now = new Date()) {
+  const { first } = splitName(a && a.name);
+  const link = selectedLink(a || {});
+  if (!first || !link) return '';
+  const event = selectedClaimedEventLine(now);
+  return [
+    `Hey ${first}! Congrats, you've been selected for PW Verified!`,
+    `You've already claimed your Prospect Watch profile, so you're one step away. Coaches look for PW Verified to see athletes who are on track and serious about recruiting. As a selected athlete, you get $50 off your first year:\n${link}`,
+    `Check out our IG posts at ${PW_IG} to learn more about our Athlete and School Intelligence.`,
+    event,
+    'Stephanie, Prospect Watch',
+  ].filter(Boolean).join('\n\n');
+}

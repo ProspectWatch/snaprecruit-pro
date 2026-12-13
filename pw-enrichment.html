@@ -467,7 +467,7 @@
 
 <script type="module">
 import {buildSuggestions} from '/js/snaprecruit-core.mjs';
-import {holdText, buildClaimDmDetailed, commitDm, COMMIT_DM_VERSION} from '/js/pw-founding-dm.mjs';
+import {holdText, buildClaimDmDetailed, commitDm, COMMIT_DM_VERSION, selectedClaimedDm, SELECTED_CLAIMED_DM_VERSION} from '/js/pw-founding-dm.mjs';
 // The Selected DM (CEO 2026-12-11/12) is recorded as a claim-DM version, so DM 1 and the follow-up timing work as before.
 var SELECTED_CLAIM_VERSION='pw-free-profile-claim/2026-12-12.selected-v4';
 import {render as renderClaimProfile, VERSION as CLAIM_DM_VERSION} from '/js/pw-claim-profile.mjs';
@@ -833,7 +833,7 @@ import {render as renderClaimProfile, VERSION as CLAIM_DM_VERSION} from '/js/pw-
       var cm=a.dm_seq&&a.dm_seq.blocked?'':modeOf(a);
       var pill=a.dm_seq&&a.dm_seq.blocked?'<span class="apill blk">'+esc(a.dm_seq.label)+'</span>'
         :cm==='selected_done'?'<span class="apill done mut wrap sel">'+esc(dmSentLabel(a.claim_dm.at).replace('DM sent','Selected DM sent'))+'</span>'
-        :cm==='selected'&&a.ig_handle&&!a.contact_hold?'<span class="apill todo wrap sel">Selected DM: not sent</span>'
+        :(cm==='selected'||cm==='selected_claimed')&&a.ig_handle&&!a.contact_hold?'<span class="apill todo wrap sel">Selected DM: not sent</span>'
         :cm==='commit_done'?'<span class="apill done mut wrap">'+esc(dmSentLabel(a.claim_dm.at).replace('DM sent','Commit DM sent'))+'</span>'
         :cm==='commit'&&a.ig_handle&&!a.contact_hold?'<span class="apill todo wrap">Commit DM: not sent</span>'
         :a.claim_dm&&a.claim_dm.at?'<span class="apill done mut">'+esc(dmSentLabel(a.claim_dm.at))+'</span>'
@@ -901,6 +901,9 @@ import {render as renderClaimProfile, VERSION as CLAIM_DM_VERSION} from '/js/pw-
   function commitSent(a){return !!(a&&a.claim_dm&&a.claim_dm.at&&/commit/.test(String(a.claim_dm.version||'')))}
   function modeOf(a){
     if(a&&a.committed===true)return commitSent(a)?'commit_done':'commit';
+    // Claimed + Selected pool (CEO 2026-12-13): the claimed Selected DM comes before the sales DM, even if the old
+    // sales DM already went. Once a Selected DM is marked sent, nothing more.
+    if(a&&a.claimed===true&&a.selected_applicant===true)return selectedSent(a)?'selected_done':'selected_claimed';
     if(a&&a.claimed===true)return 'sales';
     if(a&&a.selected_applicant===true)return selectedSent(a)?'selected_done':'selected';
     var q=seqOf(a);
@@ -918,6 +921,7 @@ import {render as renderClaimProfile, VERSION as CLAIM_DM_VERSION} from '/js/pw-
     if(m==='commit')return bits.concat('Next: the commitment DM.').join(' ');
     if(m==='selected_done')return 'Selected DM sent'+(shortDay(a.claim_dm.at)?' \u00b7 '+shortDay(a.claim_dm.at):'')+'.';
     if(m==='selected')bits.push('Next: the Selected DM.');
+    if(m==='selected_claimed')return 'Claimed.'+(a.sales_dm_at?' Sales DM sent '+shortDay(a.sales_dm_at)+'.':'')+' Next: the Selected DM for claimed athletes.';
     if(m==='followup')bits.push('Next: the follow-up.');
     if(m==='done')bits.push('Claim sequence complete.');
     return bits.join(' ');
@@ -928,6 +932,7 @@ import {render as renderClaimProfile, VERSION as CLAIM_DM_VERSION} from '/js/pw-
     var m=modeOf(a);
     // Every sport we cover gets the approved claim DM with its own sport word (CEO pop-up 2026-11-27). The sales
     // DM names volleyball features, so it stays volleyball-only until other sports have approved wording.
+    if(m==='selected_claimed'){var sc=selectedClaimedDm(a);return sc?{text:sc,ok:true,selected:true,selClaimed:true}:{text:'The Selected DM could not be built for this athlete.',ok:false,selected:true,selClaimed:true}}
     if(m==='sales'&&!/^volleyball$/i.test(String(a.sport||'')))return {text:'The sales DM is for volleyball. Other sports need approved sales wording first.',ok:false};
     if(m==='sales'){
       if(!a._sales)return {text:'Loading the sales DM\u2026',ok:false};
@@ -956,8 +961,8 @@ import {render as renderClaimProfile, VERSION as CLAIM_DM_VERSION} from '/js/pw-
   function refreshDm(a){
     if(!a||currentAthlete!==a)return;
     var m=modeOf(a),dm=dmFor(a);
-    a._selectedDm=!!dm.selected;a._commitDm=!!dm.commit;if(dm.commit)dmStyle='standard';if(dm.selected)dmStyle='standard';
-    $('dmHead').textContent=(m==='commit'||m==='commit_done')?'COMMITMENT DM':(m==='selected'||m==='selected_done')?'SELECTED DM':m==='sales'?'SALES DM \u00b7 CLAIMED':m==='followup'?'FREE PROFILE CLAIM DM \u00b7 FOLLOW-UP':(dm.selected?'SELECTED DM':'FREE PROFILE CLAIM DM')+(m==='dm1'?' \u00b7 DM 1':'');
+    a._selectedDm=!!dm.selected;a._selClaimed=!!dm.selClaimed;a._commitDm=!!dm.commit;if(dm.commit)dmStyle='standard';if(dm.selected)dmStyle='standard';
+    $('dmHead').textContent=(m==='commit'||m==='commit_done')?'COMMITMENT DM':m==='selected_claimed'?'SELECTED DM \u00b7 CLAIMED':(m==='selected'||m==='selected_done')?'SELECTED DM':m==='sales'?'SALES DM \u00b7 CLAIMED':m==='followup'?'FREE PROFILE CLAIM DM \u00b7 FOLLOW-UP':(dm.selected?'SELECTED DM':'FREE PROFILE CLAIM DM')+(m==='dm1'?' \u00b7 DM 1':'');
     var line=seqLine(a);$('dmSeqLine').textContent=line;$('dmSeqLine').hidden=!line;
     $('dmStyleRow').hidden=dm.selected||dm.commit||!(m==='dm1'||m==='followup');
     Array.prototype.forEach.call($('dmStyleRow').querySelectorAll('.segBtn'),function(x){x.classList.toggle('on',x.getAttribute('data-style')===dmStyle)});
@@ -1195,7 +1200,7 @@ import {render as renderClaimProfile, VERSION as CLAIM_DM_VERSION} from '/js/pw-
       if(currentAthlete!==a)return {held:true,shown:null,why:'athlete changed'};
       var cm=modeOf(a),why=[];
       if(cm!=='sales'){
-        if(cm!=='commit'&&h.profile_unclaimed!==true)why.push('profile already claimed');
+        if(cm!=='commit'&&cm!=='selected_claimed'&&h.profile_unclaimed!==true)why.push('profile already claimed');
         if(h.claim_reply_checked!==true)why.push('a reply to the last DM needs checking');
         if(cm==='commit_done')why.push('the commitment DM was already sent');
         if(cm==='selected_done')why.push('the Selected DM was already sent');
@@ -1736,7 +1741,7 @@ import {render as renderClaimProfile, VERSION as CLAIM_DM_VERSION} from '/js/pw-
       :mode==='sales'?(a.sales_dm_at?'<span class="offerDone">'+esc('\u2713 Sales DM sent'+(shortDay(a.sales_dm_at)?' \u00b7 '+shortDay(a.sales_dm_at):''))+'</span>'
           :(a._sales&&a._sales.message?'<button class="btn btn-gold" id="dmMarkSales" type="button"'+(dmBusy?' disabled':'')+'>'+(saving||'MARK SALES DM SENT')+'</button>':''))
       :mode==='commit'?'<button class="btn btn-gold" id="dmMark" type="button"'+(dmBusy?' disabled':'')+'>'+(saving||'MARK COMMITMENT DM SENT')+'</button>'
-      :mode==='selected'?'<button class="btn btn-gold" id="dmMark" type="button"'+(dmBusy?' disabled':'')+'>'+(saving||'MARK SELECTED DM SENT')+'</button>'
+      :(mode==='selected'||mode==='selected_claimed')?'<button class="btn btn-gold" id="dmMark" type="button"'+(dmBusy?' disabled':'')+'>'+(saving||'MARK SELECTED DM SENT')+'</button>'
       :mode==='followup'?'<button class="btn btn-gold" id="dmMarkFu" type="button"'+(dmBusy?' disabled':'')+'>'+(saving||'MARK FOLLOW-UP SENT')+'</button>'
       :mode==='done'?'<span class="offerDone">\u2713 DM 1 and follow-up sent</span>'
       :rec?'<span class="offerDone">'+esc(dmSentLabel(rec.at))+'</span>'
@@ -1774,10 +1779,10 @@ import {render as renderClaimProfile, VERSION as CLAIM_DM_VERSION} from '/js/pw-
     if(!a||dmBusy)return;
     if(!sent&&!window.confirm('Mark this DM as not sent?'))return;
     dmBusy=true;dmErr='';renderOffer();
-    postJSON(API_OFFER,{id:a.id,kind:'claim_dm',sent:sent,version:a._commitDm?COMMIT_DM_VERSION:a._selectedDm?SELECTED_CLAIM_VERSION:CLAIM_DM_VERSION,style:dmStyle,via:'enrichment'}).then(function(r){
+    postJSON(API_OFFER,{id:a.id,kind:'claim_dm',sent:sent,version:a._commitDm?COMMIT_DM_VERSION:a._selClaimed?SELECTED_CLAIMED_DM_VERSION:a._selectedDm?SELECTED_CLAIM_VERSION:CLAIM_DM_VERSION,style:dmStyle,via:'enrichment'}).then(function(r){
       var at=r&&r.sent?(r.at||new Date().toISOString()):null;
       a.dm_seq=Object.assign({},a.dm_seq||{},at?{last:{step:1,at:at,style:dmStyle},due:false,dueOn:new Date(Date.parse(at)+3*86400000).toISOString()}:{last:null,due:false,dueOn:null});
-      a.claim_dm=r&&r.sent?{at:r.at||new Date().toISOString(),by:r.by||null,version:r.version||(a._commitDm?COMMIT_DM_VERSION:a._selectedDm?SELECTED_CLAIM_VERSION:CLAIM_DM_VERSION)}:null;
+      a.claim_dm=r&&r.sent?{at:r.at||new Date().toISOString(),by:r.by||null,version:r.version||(a._commitDm?COMMIT_DM_VERSION:a._selClaimed?SELECTED_CLAIMED_DM_VERSION:a._selectedDm?SELECTED_CLAIM_VERSION:CLAIM_DM_VERSION)}:null;
       if(r&&r.sent&&!a.offer_sent_at)a.offer_sent_at=r.at;
     },function(e){
       dmErr=e&&e.message==='unauthorized'?'Sign in again to save.':(e&&/^Not sent:/.test(e.message||''))?e.message:'Could not save. Try again.';
