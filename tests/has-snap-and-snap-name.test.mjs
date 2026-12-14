@@ -8,7 +8,7 @@ const html = fs.readFileSync(new URL('../pw-enrichment.html', import.meta.url), 
 test('Find Snap copies the name with no space; Find IG keeps the spaced name', () => {
   assert.match(html, /function snapSearchName\(name\)\{return String\(name\|\|''\)\.replace\(\/\\s\+\/g,''\)\}/);
   assert.match(html, /function findSnap\(a\)\{findSocial\(a,'snapchat:\/\/','Name copied','Snapchat for '\+a\.name\+' \(staff only\)','snapchat',snapSearchName\(a\.name\)\)\}/);
-  assert.match(html, /function findIg\(a\)\{findSocial\(a,'https:\/\/www\.instagram\.com\/explore\/search\/keyword\/\?q='\+encodeURIComponent\(a\.name\),'Name copied','Instagram handle for '\+a\.name,'instagram'\)\}/);
+  assert.match(html, /function findIg\(a\)\{findSocial\(a,'https:\/\/www\.instagram\.com\/explore\/search\/keyword\/\?q='\+encodeURIComponent\(a\.name\),'Name copied',null,'instagram'\)\}/);
   assert.match(html, /copyNow\(copyText==null\?a\.name:copyText,toast_\)/);
 });
 

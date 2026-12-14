@@ -6,12 +6,14 @@ import { readFileSync } from 'node:fs';
 const html = readFileSync(new URL('../pw-enrichment.html', import.meta.url), 'utf8');
 const between = (a, b) => html.slice(html.indexOf(a), html.indexOf(b, html.indexOf(a)));
 
-test('Find IG: the name is copied and Instagram search opens inside the tap; the handle box follows when staff return', () => {
+test('Find IG: the name is copied and Instagram search opens inside the tap; no handle box on return (CEO 2026-12-14)', () => {
   const f = between('function findSocial(', 'function quickAction(btn){');
   assert.ok(f.length > 50);
   assert.ok(f.indexOf('copyNow(a.name') < f.indexOf('openLink('), 'copy is called first, synchronously, then the open');
   assert.match(f, /instagram\.com\/explore\/search\/keyword\/\?q=/);
-  assert.match(f, /visibilitychange/); assert.match(f, /'Instagram handle for '\+a\.name/);
+  assert.match(f, /visibilitychange/); assert.doesNotMatch(html, /Instagram handle for/);
+  assert.match(f, /if\(!promptText\)return;/);
+  assert.match(html, /function findIg\(a\)\{findSocial\([^)]*\),'Name copied',null,'instagram'\)\}/);
   assert.match(html, /data-q="ig-add"[^>]*>'\+IG_ICON\+'<span>Find IG<\/span>/);
 });
 

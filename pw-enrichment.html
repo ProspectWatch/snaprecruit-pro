@@ -1132,6 +1132,8 @@ import {render as renderClaimProfile, VERSION as CLAIM_DM_VERSION} from '/js/pw-
   function findSocial(a,url,toast_,promptText,field,copyText){
     copyNow(copyText==null?a.name:copyText,toast_);
     openLink(url);
+    // No promptText: no handle box on return (Find IG, CEO 2026-12-14: "Get rid of this pop up after I search IG").
+    if(!promptText)return;
     var asked=false;
     function ask(){
       if(asked)return;asked=true;
@@ -1143,7 +1145,8 @@ import {render as renderClaimProfile, VERSION as CLAIM_DM_VERSION} from '/js/pw-
     document.addEventListener('visibilitychange',onVis);window.addEventListener('focus',onFocus);
     setTimeout(function(){document.removeEventListener('visibilitychange',onVis);window.removeEventListener('focus',onFocus)},120000);
   }
-  function findIg(a){findSocial(a,'https://www.instagram.com/explore/search/keyword/?q='+encodeURIComponent(a.name),'Name copied','Instagram handle for '+a.name,'instagram')}
+  // Find IG copies the name and opens Instagram search only; no handle box on return (CEO 2026-12-14).
+  function findIg(a){findSocial(a,'https://www.instagram.com/explore/search/keyword/?q='+encodeURIComponent(a.name),'Name copied',null,'instagram')}
   function findSnap(a){findSocial(a,'snapchat://','Name copied','Snapchat for '+a.name+' (staff only)','snapchat',snapSearchName(a.name))}
   function quickAction(btn){
     if(!pwStored){showUnlock();return}
@@ -1157,7 +1160,7 @@ import {render as renderClaimProfile, VERSION as CLAIM_DM_VERSION} from '/js/pw-
     }
     if(q==='ig-add'){
       // One tap (CEO 2026-12-02, via R&E): copy the athlete's full name AND open Instagram's search, so staff can paste the
-      // name and find her. Both happen inside this tap (iOS). Then the existing add-handle box opens when staff come back.
+      // name and find her. Both happen inside this tap (iOS). No handle box opens on return (CEO 2026-12-14).
       findIg(a);return;
     }
     if(q==='snap-add'){findSnap(a);return}
