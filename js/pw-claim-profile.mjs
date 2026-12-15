@@ -67,14 +67,17 @@ function publication(ctx) {
 
 /**
  * @param {object} ctx Athlete facts and app-verified eligibility flags.
- * @param {{channel?:'dm'|'email',audience?:'athlete'|'guardian',variant?:'general'|'ranked'|'followup',includeFooter?:boolean}} opts
+ * @param {{tone?:'content'|'basic',channel?:'dm'|'email',audience?:'athlete'|'guardian',variant?:'general'|'ranked'|'followup',includeFooter?:boolean}} opts
  * @returns {{ok:boolean,version:string,subject:string|null,body:string|null,reasons:string[],variant:string,chars:number}}
  */
 function render(ctx = {}, opts = {}) {
   const channel = opts.channel || 'dm', audience = opts.audience || 'athlete', variant = opts.variant || 'general';
+  // Claim DM tone (CEO 2026-12-15): 'content' is the first-outreach wording (default, unchanged); 'basic' drops "I enjoyed checking out your content".
+  const basic = opts.tone === 'basic';
   const reasons = [];
   const result = (subject, body) => ({ ok: reasons.length === 0, version: VERSION, subject: reasons.length ? null : subject,
     body: reasons.length ? null : body, reasons, variant, chars: body ? [...body].length : 0 });
+  if (opts.tone !== undefined && !['content', 'basic'].includes(opts.tone)) reasons.push('Invalid DM tone.');
   if (!['dm', 'email'].includes(channel) || !['athlete', 'guardian'].includes(audience) || !['general', 'ranked', 'followup'].includes(variant)) reasons.push('Invalid channel, audience or template.');
   if (ctx.eligibilityChecked !== true) reasons.push('Use the existing app contact, identity and consent checks first.');
   if (ctx.suppressionChecked !== true || ctx.suppressed === true) reasons.push('Recipient suppression and opt-out check must pass.');
@@ -116,7 +119,7 @@ function render(ctx = {}, opts = {}) {
       const next = memberLine
         ? `I'll take a personal look and let you know if we can fast-track ${toGuardian ? `${first}'s` : 'your'} PW Verified status and our Founding Athlete offer.`
         : "I'll take a personal look and let you know the next steps.";
-      body = `${greeting} I enjoyed checking out ${toGuardian ? `${first}'s` : 'your'} content and would like to invite ${toGuardian ? 'your family' : 'you'} to claim ${playerProfileFree}:
+      body = `${greeting} ${basic ? "I'd like" : `I enjoyed checking out ${toGuardian ? `${first}'s` : 'your'} content and would like`} to invite ${toGuardian ? 'your family' : 'you'} to claim ${playerProfileFree}:
 ${link}
 
 DM me back once ${toGuardian ? "it's claimed" : "you've claimed it"}. ${next}

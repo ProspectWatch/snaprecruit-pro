@@ -457,6 +457,10 @@ html.sheetOpen,html.sheetOpen body{overflow:hidden}
       <button class="segBtn on" type="button" data-style="standard">TO ATHLETE</button>
       <button class="segBtn" type="button" data-style="guardian">TO PARENT</button>
     </div>
+    <div class="segRow" id="dmToneRow" role="group" aria-label="DM wording" hidden>
+      <button class="segBtn on" type="button" data-tone="content">CONTENT DM</button>
+      <button class="segBtn" type="button" data-tone="basic">BASIC</button>
+    </div>
     <p class="dmHint" id="dmHistory" hidden></p>
     <p class="dmHint" id="dmNoHandle" hidden>No Instagram handle on file yet. COPY + OPEN DM will search their name on Instagram instead.</p>
     <textarea class="dmBox" id="dmText" rows="18" readonly></textarea>
@@ -892,6 +896,7 @@ import {render as renderClaimProfile, VERSION as CLAIM_DM_VERSION} from '/js/pw-
   // Claimed and not a member: the sales DM, the same message and record as the PW Office window 12.
   // Only approved copy (pw-claim-profile.mjs, and the server's sales DM); each to the athlete or the parent.
   var dmStyle='standard';
+  var dmTone='content'; // CONTENT DM = first-outreach wording (default); BASIC drops "I enjoyed checking out your content" (CEO 2026-12-15)
   function seqOf(a){
     var d=(a&&a.dm_seq)||{};
     var last=d.last||(a&&a.claim_dm&&a.claim_dm.at?{step:1,at:a.claim_dm.at,style:null}:null);
@@ -968,7 +973,7 @@ import {render as renderClaimProfile, VERSION as CLAIM_DM_VERSION} from '/js/pw-
     var first=String(a.name||'').trim().split(/\s+/)[0];
     var ctx={athleteFirst:first,gradYear:a.grad_year,sport:a.sport,gender:a.gender,athleteId:a.id,eligibilityChecked:true,suppressionChecked:true,profileUnclaimed:a.profile_unclaimed===true};
     if(m==='followup'){ctx.priorClaimMessageSent=true;ctx.followupCount=0}
-    var draft=renderClaimProfile(ctx,{channel:'dm',audience:dmStyle==='guardian'?'guardian':'athlete',variant:m==='followup'?'followup':'general'});
+    var draft=renderClaimProfile(ctx,{channel:'dm',audience:dmStyle==='guardian'?'guardian':'athlete',variant:m==='followup'?'followup':'general',tone:dmTone});
     return {text:draft.ok?draft.body:draft.reasons.join(' '),ok:draft.ok};
   }
   function refreshDm(a){
@@ -979,6 +984,8 @@ import {render as renderClaimProfile, VERSION as CLAIM_DM_VERSION} from '/js/pw-
     var line=seqLine(a);$('dmSeqLine').textContent=line;$('dmSeqLine').hidden=!line;
     $('dmStyleRow').hidden=dm.selected||dm.commit||!(m==='dm1'||m==='followup');
     Array.prototype.forEach.call($('dmStyleRow').querySelectorAll('.segBtn'),function(x){x.classList.toggle('on',x.getAttribute('data-style')===dmStyle)});
+    $('dmToneRow').hidden=dm.selected||dm.commit||m!=='dm1';
+    Array.prototype.forEach.call($('dmToneRow').querySelectorAll('.segBtn'),function(x){x.classList.toggle('on',x.getAttribute('data-tone')===dmTone)});
     $('dmText').value=dm.text;
     $('dmCopy').disabled=!dm.ok;$('dmCopy').removeAttribute('data-next');$('dmCopy').textContent='COPY + OPEN DM';preflightDm(a);
     renderOffer();
@@ -989,6 +996,10 @@ import {render as renderClaimProfile, VERSION as CLAIM_DM_VERSION} from '/js/pw-
       .then(function(j){a._sales=j||{error:'The sales DM could not be loaded.'};if(j&&j.sentAt&&!a.sales_dm_at)a.sales_dm_at=j.sentAt;refreshDm(a)},
             function(){a._sales={error:'The sales DM could not be loaded. Try again.'};refreshDm(a)});
   }
+  $('dmToneRow').addEventListener('click',function(e){
+    var b=e.target.closest('.segBtn');if(!b)return;
+    dmTone=b.getAttribute('data-tone')==='basic'?'basic':'content';refreshDm(currentAthlete);
+  });
   $('dmStyleRow').addEventListener('click',function(e){
     var b=e.target.closest('.segBtn');if(!b)return;
     dmStyle=b.getAttribute('data-style')==='guardian'?'guardian':'standard';refreshDm(currentAthlete);
@@ -1084,7 +1095,7 @@ import {render as renderClaimProfile, VERSION as CLAIM_DM_VERSION} from '/js/pw-
     $('dmHistory').hidden=!priorStages.length;
     $('dmHistory').textContent=priorStages.map(function(entry){return {msg1:'Message 1 sent',replied:'Replied',msg2:'Message 2 sent'}[entry[0]]+': '+String(entry[1]).slice(0,10)}).join(' · ');
     $('dmNoHandle').hidden=!!a.ig_handle;
-    dmStyle='standard';
+    dmStyle='standard';dmTone='content';
     refreshDm(a);loadSales(a);
     $('detailScrim').hidden=false;
     // Every profile opens at its top (photo and name), never where the last one was scrolled to.
