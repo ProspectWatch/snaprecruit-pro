@@ -5,6 +5,8 @@
  * Call only AFTER the application's existing recipient/consent/suppression gates.
  * This module adds validation; it does not replace or waive those gates.
  */
+// Class program names for the class-offer DMs (lib/classRelaunchCopy.js in pw-hs-dashboard).
+const CLASS_PROGRAM = Object.freeze({ 2028: 'Primetime Recruiting', 2029: 'Sophomore Rising', 2030: 'Freshman Foundation', 2031: 'Launch Year' });
 const VERSION = 'pw-free-profile-claim/2026-12-13.v4-stuart';
 const BASE = 'https://verified.prospect-watch.com';
 const CONTACT = 'stephanie@prospect-watch.com';
@@ -105,7 +107,20 @@ function render(ctx = {}, opts = {}) {
   const possessive = toGuardian ? `${first}'s` : 'your';
   const profile = toGuardian ? `${first}'s` : 'Your';
   let body, subject = null;
-  if (variant === 'followup') {
+  // CEO 2026-12-15: the second DM for a volleyball class-offer athlete (2028 to 2031) is the class offer plus the claim,
+  // linking to the personal invitation (ctx.inviteUrl). Mirrors lib/classOfferDm.js; anything else keeps the reminder.
+  const program = CLASS_PROGRAM[Number(ctx.gradYear)] || null;
+  const inviteOk = typeof ctx.inviteUrl === 'string' && /^https:\/\/verified\.prospect-watch\.com\/(c|f|invite)[\/?]/.test(ctx.inviteUrl);
+  if (variant === 'followup' && channel === 'dm' && program && inviteOk && sport === 'volleyball') {
+    const hello = toGuardian ? `Hey ${parent ? `${parent} and ${first}` : `${first}'s family`}` : `Hey ${first}`;
+    const who = toGuardian ? `${first}'s` : 'your';
+    body = [
+      `${hello}, it's Stuart from Prospect Watch. ${toGuardian ? `${first}'s` : 'Your'} free Class of ${ctx.gradYear} profile is ready to claim, and ${toGuardian ? 'your family has' : "you've"} been invited to ${program}, our program for the Class of ${ctx.gradYear}.`,
+      `Claim ${who} profile and see what's included in ${who} personal invitation:\n${ctx.inviteUrl}`,
+      `When you join, our staff reviews ${toGuardian ? 'the' : 'your'} film, academics and athletic info, and ${who} public profile shows "Reviewed by Prospect Watch."`,
+      SIGN,
+    ].join('\n\n');
+  } else if (variant === 'followup') {
     const intro = channel === 'dm' ? greeting : `${greeting}\n\nIt's Stephanie from Prospect Watch.`;
     body = `${intro}\n\nJust following up with the link to claim ${possessive} free Prospect Watch profile:\n${link}\n\nNo purchase is required. ${channel === 'dm' ? 'DM me back' : 'Reply'} if you need help; otherwise, I'll leave it with you and won't send another claim reminder.`;
     if (channel === 'dm') body += `\n\n${SIGN}`;

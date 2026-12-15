@@ -26,3 +26,15 @@ test('the sheet has a Content DM / Basic toggle that feeds the renderer and rese
   assert.match(html, /dmStyle='standard';dmTone='content';/);
   assert.match(html, /\$\('dmToneRow'\)\.hidden=dm\.selected\|\|dm\.commit\|\|m!=='dm1'/);
 });
+
+test('second claim DM is the class offer plus the claim, linking the personal invitation', () => {
+  const link = 'https://verified.prospect-watch.com/c/0000000000';
+  const ctx = { ...base, gradYear: 2030, priorClaimMessageSent: true, followupCount: 0, inviteUrl: link };
+  const r = render(ctx, { channel: 'dm', variant: 'followup' });
+  assert.ok(r.ok);
+  assert.match(r.body, /^Hey Cecily, it's Stuart from Prospect Watch\. Your free Class of 2030 profile is ready to claim, and you've been invited to Freshman Foundation, our program for the Class of 2030\./);
+  assert.ok(r.body.includes(`personal invitation:\n${link}`));
+  assert.doesNotMatch(r.body, /Founding|\$/);
+  assert.match(render({ ...ctx, inviteUrl: undefined }, { channel: 'dm', variant: 'followup' }).body, /Just following up/);
+  assert.match(html, /ctx\.inviteUrl=classInviteLink\(a\.id\)/);
+});

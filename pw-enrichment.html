@@ -944,6 +944,8 @@ import {render as renderClaimProfile, VERSION as CLAIM_DM_VERSION} from '/js/pw-
     if(m==='done')bits.push('Claim sequence complete.');
     return bits.join(' ');
   }
+  // The personal invitation short link (/c/<code>) the class-offer DM 2 sends them to (CEO 2026-12-15).
+  function classInviteLink(id){var h=String(id||'').toLowerCase().replace(/-/g,'');return /^[0-9a-f]{32}$/.test(h)?'https://verified.prospect-watch.com/c/'+h.slice(0,10):''}
   function dmFor(a){
     if(!a||a.contact_hold!==false)return {text:holdText(a&&a.contact_hold_reasons),ok:false};
     if(memberHeld(a))return {text:memberText(a),ok:false};
@@ -972,7 +974,7 @@ import {render as renderClaimProfile, VERSION as CLAIM_DM_VERSION} from '/js/pw-
     }
     var first=String(a.name||'').trim().split(/\s+/)[0];
     var ctx={athleteFirst:first,gradYear:a.grad_year,sport:a.sport,gender:a.gender,athleteId:a.id,eligibilityChecked:true,suppressionChecked:true,profileUnclaimed:a.profile_unclaimed===true};
-    if(m==='followup'){ctx.priorClaimMessageSent=true;ctx.followupCount=0}
+    if(m==='followup'){ctx.priorClaimMessageSent=true;ctx.followupCount=0;ctx.inviteUrl=classInviteLink(a.id)}
     var draft=renderClaimProfile(ctx,{channel:'dm',audience:dmStyle==='guardian'?'guardian':'athlete',variant:m==='followup'?'followup':'general',tone:dmTone});
     return {text:draft.ok?draft.body:draft.reasons.join(' '),ok:draft.ok};
   }
