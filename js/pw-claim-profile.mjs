@@ -131,8 +131,9 @@ function render(ctx = {}, opts = {}) {
     if (channel === 'dm') {
       // CEO 2026-12-13 hybrid claim DM: short, personal, one link. The PW Verified and Founding Athlete line is only
       // for women's volleyball (the Founding offer is volleyball-only); every other sport gets a plain next step.
+      // CEO 2026-12-13 (pop-up), brought to this app 2026-12-15: the Class of 2028 names its program, Primetime Recruiting.
       const next = memberLine
-        ? `I'll take a personal look and let you know if we can fast-track ${toGuardian ? `${first}'s` : 'your'} PW Verified status and our Founding Athlete offer.`
+        ? `I'll take a personal look and let you know if we can fast-track ${toGuardian ? `${first}'s` : 'your'} PW Verified status and our ${grad === '2028' ? 'Primetime Recruiting' : 'Founding Athlete'} offer.`
         : "I'll take a personal look and let you know the next steps.";
       body = `${greeting} ${basic ? "I'd like" : `I enjoyed checking out ${toGuardian ? `${first}'s` : 'your'} content and would like`} to invite ${toGuardian ? 'your family' : 'you'} to claim ${playerProfileFree}:
 ${link}
