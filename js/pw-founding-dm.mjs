@@ -43,6 +43,18 @@ export function splitName(full) {
 
 export const isVolleyball = (sport) => String(sport || '').trim().toLowerCase() === 'volleyball';
 
+// Class-aware campaign tag (CEO 2026-12-15, pop-up "Yes, make them class-aware"), the same rule as pw-hs-dashboard
+// lib/claimShortLink.js selectedTag: Classes of 2029 to 2031 land on their own class offer (k=class20xx); Class of
+// 2028 keeps SELECTED50 until the Primetime relaunch (VERIFIED50) is switched on in pw-hs-dashboard, then flip
+// PRIMETIME_2028 to true here in the same change.
+export const PRIMETIME_2028 = false;
+export function selectedTag(grad, { primetime = PRIMETIME_2028 } = {}) {
+  const g = Number(grad);
+  if (g === 2028) return primetime ? 'verified50' : 'selected50';
+  if (g === 2029 || g === 2030 || g === 2031) return `class${g}`;
+  return 'selected50';
+}
+
 /** The personal /invite link for a volleyball athlete (name, class, sport, HS id, attribution). */
 export function inviteLink(a) {
   const { first, last } = splitName(a && a.name);
@@ -55,7 +67,7 @@ export function inviteLink(a) {
     const g = Number(a.grad_year);
     if (Number.isInteger(g) && g >= 2024 && g <= 2040) qs.set('gradYear', String(g));
     qs.set('sport', 'volleyball');
-    if (a.selected_applicant === true) qs.set('k', 'selected50');
+    if (a.selected_applicant === true) qs.set('k', selectedTag(g));
     if (a.selected_applicant === true && [2028, 2029, 2030].includes(g) && /^[A-Za-z]{2}$/.test(String(a.state || ''))) qs.set('st', String(a.state).toUpperCase());
     if (typeof a.id === 'string' && UUID.test(a.id)) qs.set('id', a.id);
   }
