@@ -11,7 +11,7 @@ const fn = (name) => {
   assert.ok(m, name);
   return m[0];
 };
-const make = (style) => new Function('holdText', 'renderClaimProfile', `var dmStyle='${style}';function shortDay(iso){return iso?String(iso).slice(5,10):''}\nfunction selectedAny(a){return !!(a&&a.claim_dm&&a.claim_dm.at&&/selected/.test(String(a.claim_dm.version||'')))}\n${fn('seqOf')}\n${fn('modeOf')}\n${fn('memberHeld')}\n${fn('memberText')}\n${fn('dmFor')}\nreturn { modeOf, dmFor };`)((r) => 'HOLD ' + (r || []).join(','), render);
+const make = (style) => new Function('holdText', 'renderClaimProfile', `var dmStyle='${style}';var dmTone='content';function classInviteLink(id){var h=String(id||'').toLowerCase().replace(/-/g,'');return /^[0-9a-f]{32}$/.test(h)?'https://verified.prospect-watch.com/c/'+h.slice(0,10):''}function shortDay(iso){return iso?String(iso).slice(5,10):''}\nfunction selectedAny(a){return !!(a&&a.claim_dm&&a.claim_dm.at&&/selected/.test(String(a.claim_dm.version||'')))}\n${fn('seqOf')}\n${fn('modeOf')}\n${fn('memberHeld')}\n${fn('memberText')}\n${fn('dmFor')}\nreturn { modeOf, dmFor };`)((r) => 'HOLD ' + (r || []).join(','), render);
 const lib = make('standard');
 const base = { contact_hold: false, offer_refused: false, claim_reply_checked: true, profile_unclaimed: true, id: '00000000-0000-4000-8000-000000000001', sport: 'volleyball', name: 'Avery Sample', grad_year: 2029 };
 
@@ -31,7 +31,9 @@ test('after DM 1: wait for the follow-up, then the one approved follow-up, then 
   assert.equal(lib.modeOf(due), 'followup');
   const fu = lib.dmFor(due);
   assert.equal(fu.ok, true);
-  assert.match(fu.text, /Just following up with the link to claim your free Prospect Watch profile/);
+  // CEO 2026-12-15: DM 2 for a class-offer athlete (volleyball 2029 here) is the class offer plus the claim.
+  assert.match(fu.text, /Your free Class of 2029 profile is ready to claim, and you've been invited to Sophomore Rising/);
+  assert.match(fu.text, /personal invitation:\nhttps:\/\/verified\.prospect-watch\.com\/c\/0000000000/);
   const done = { ...sent, dm_seq: { last: { step: 2, at: '2026-11-29T15:00:00Z' } } };
   assert.equal(lib.modeOf(done), 'done');
   assert.equal(lib.dmFor(done).ok, false);

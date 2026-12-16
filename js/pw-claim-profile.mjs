@@ -5,6 +5,8 @@
  * Call only AFTER the application's existing recipient/consent/suppression gates.
  * This module adds validation; it does not replace or waive those gates.
  */
+// Class program names for the class-offer DMs (lib/classRelaunchCopy.js in pw-hs-dashboard).
+const CLASS_PROGRAM = Object.freeze({ 2028: 'Primetime Recruiting', 2029: 'Sophomore Rising', 2030: 'Freshman Foundation', 2031: 'Launch Year' });
 const VERSION = 'pw-free-profile-claim/2026-12-13.v4-stuart';
 const BASE = 'https://verified.prospect-watch.com';
 const CONTACT = 'stephanie@prospect-watch.com';
@@ -67,14 +69,17 @@ function publication(ctx) {
 
 /**
  * @param {object} ctx Athlete facts and app-verified eligibility flags.
- * @param {{channel?:'dm'|'email',audience?:'athlete'|'guardian',variant?:'general'|'ranked'|'followup',includeFooter?:boolean}} opts
+ * @param {{tone?:'content'|'basic',channel?:'dm'|'email',audience?:'athlete'|'guardian',variant?:'general'|'ranked'|'followup',includeFooter?:boolean}} opts
  * @returns {{ok:boolean,version:string,subject:string|null,body:string|null,reasons:string[],variant:string,chars:number}}
  */
 function render(ctx = {}, opts = {}) {
   const channel = opts.channel || 'dm', audience = opts.audience || 'athlete', variant = opts.variant || 'general';
+  // Claim DM tone (CEO 2026-12-15): 'content' is the first-outreach wording (default, unchanged); 'basic' drops "I enjoyed checking out your content".
+  const basic = opts.tone === 'basic';
   const reasons = [];
   const result = (subject, body) => ({ ok: reasons.length === 0, version: VERSION, subject: reasons.length ? null : subject,
     body: reasons.length ? null : body, reasons, variant, chars: body ? [...body].length : 0 });
+  if (opts.tone !== undefined && !['content', 'basic'].includes(opts.tone)) reasons.push('Invalid DM tone.');
   if (!['dm', 'email'].includes(channel) || !['athlete', 'guardian'].includes(audience) || !['general', 'ranked', 'followup'].includes(variant)) reasons.push('Invalid channel, audience or template.');
   if (ctx.eligibilityChecked !== true) reasons.push('Use the existing app contact, identity and consent checks first.');
   if (ctx.suppressionChecked !== true || ctx.suppressed === true) reasons.push('Recipient suppression and opt-out check must pass.');
@@ -102,7 +107,20 @@ function render(ctx = {}, opts = {}) {
   const possessive = toGuardian ? `${first}'s` : 'your';
   const profile = toGuardian ? `${first}'s` : 'Your';
   let body, subject = null;
-  if (variant === 'followup') {
+  // CEO 2026-12-15: the second DM for a volleyball class-offer athlete (2028 to 2031) is the class offer plus the claim,
+  // linking to the personal invitation (ctx.inviteUrl). Mirrors lib/classOfferDm.js; anything else keeps the reminder.
+  const program = CLASS_PROGRAM[Number(ctx.gradYear)] || null;
+  const inviteOk = typeof ctx.inviteUrl === 'string' && /^https:\/\/verified\.prospect-watch\.com\/(c|f|invite)[\/?]/.test(ctx.inviteUrl);
+  if (variant === 'followup' && channel === 'dm' && program && inviteOk && sport === 'volleyball') {
+    const hello = toGuardian ? `Hey ${parent ? `${parent} and ${first}` : `${first}'s family`}` : `Hey ${first}`;
+    const who = toGuardian ? `${first}'s` : 'your';
+    body = [
+      `${hello}, it's Stuart from Prospect Watch. ${toGuardian ? `${first}'s` : 'Your'} free Class of ${ctx.gradYear} profile is ready to claim, and ${toGuardian ? 'your family has' : "you've"} been invited to ${program}, our program for the Class of ${ctx.gradYear}.`,
+      `Claim ${who} profile and see what's included in ${who} personal invitation:\n${ctx.inviteUrl}`,
+      `When you join, our staff reviews ${toGuardian ? 'the' : 'your'} film, academics and athletic info, and ${who} public profile shows "Reviewed by Prospect Watch."`,
+      SIGN,
+    ].join('\n\n');
+  } else if (variant === 'followup') {
     const intro = channel === 'dm' ? greeting : `${greeting}\n\nIt's Stephanie from Prospect Watch.`;
     body = `${intro}\n\nJust following up with the link to claim ${possessive} free Prospect Watch profile:\n${link}\n\nNo purchase is required. ${channel === 'dm' ? 'DM me back' : 'Reply'} if you need help; otherwise, I'll leave it with you and won't send another claim reminder.`;
     if (channel === 'dm') body += `\n\n${SIGN}`;
@@ -113,10 +131,11 @@ function render(ctx = {}, opts = {}) {
     if (channel === 'dm') {
       // CEO 2026-12-13 hybrid claim DM: short, personal, one link. The PW Verified and Founding Athlete line is only
       // for women's volleyball (the Founding offer is volleyball-only); every other sport gets a plain next step.
+      // CEO 2026-12-13 (pop-up), brought to this app 2026-12-15: the Class of 2028 names its program, Primetime Recruiting.
       const next = memberLine
-        ? `I'll take a personal look and let you know if we can fast-track ${toGuardian ? `${first}'s` : 'your'} PW Verified status and our Founding Athlete offer.`
+        ? `I'll take a personal look and let you know if we can fast-track ${toGuardian ? `${first}'s` : 'your'} PW Verified status and our ${grad === '2028' ? 'Primetime Recruiting' : 'Founding Athlete'} offer.`
         : "I'll take a personal look and let you know the next steps.";
-      body = `${greeting} I enjoyed checking out ${toGuardian ? `${first}'s` : 'your'} content and would like to invite ${toGuardian ? 'your family' : 'you'} to claim ${playerProfileFree}:
+      body = `${greeting} ${basic ? "I'd like" : `I enjoyed checking out ${toGuardian ? `${first}'s` : 'your'} content and would like`} to invite ${toGuardian ? 'your family' : 'you'} to claim ${playerProfileFree}:
 ${link}
 
 DM me back once ${toGuardian ? "it's claimed" : "you've claimed it"}. ${next}
