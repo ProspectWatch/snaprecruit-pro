@@ -46,8 +46,9 @@ export const isVolleyball = (sport) => String(sport || '').trim().toLowerCase() 
 // Class-aware campaign tag (CEO 2026-12-15, pop-up "Yes, make them class-aware"), the same rule as pw-hs-dashboard
 // lib/claimShortLink.js selectedTag: Classes of 2029 to 2031 land on their own class offer (k=class20xx); Class of
 // 2028 keeps SELECTED50 until the Primetime relaunch (VERIFIED50) is switched on in pw-hs-dashboard, then flip
-// PRIMETIME_2028 to true here in the same change.
-export const PRIMETIME_2028 = false;
+// PRIMETIME_2028 to true here in the same change. Flipped 2026-12-16 (CEO pop-up "Yes, flip 2028"; prod has
+// PW_RELAUNCH_2028_PRIMETIME=on).
+export const PRIMETIME_2028 = true;
 export function selectedTag(grad, { primetime = PRIMETIME_2028 } = {}) {
   const g = Number(grad);
   if (g === 2028) return primetime ? 'verified50' : 'selected50';

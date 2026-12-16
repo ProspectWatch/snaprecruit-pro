@@ -32,7 +32,7 @@ test('claimed Selected athlete: the DM opens while the class offer is still load
 });
 
 test('claimed Selected athlete: a held or failed class offer falls back, it never disables the button', () => {
-  for (const _sales of [{ held: 'No membership is on sale right now, so there is no sales DM.' }, { held: 'Not claimed yet' }, { error: 'The sales DM could not be loaded.' }]) {
+  for (const _sales of [{ held: 'No membership is on sale right now, so there is no sales DM.' }, { held: 'Not claimed yet' }, { error: 'The sales DM could not be loaded.' }, { held: 'Not sent: membership could not be checked right now. Try again in a minute.' }]) {
     const dm = noClass.dmFor({ ...claimed, _sales });
     assert.equal(dm.ok, true, JSON.stringify(_sales));
     assert.match(dm.text, /Selected claimed DM/);
@@ -62,4 +62,15 @@ test('the app-built class offer DM is word for word the site copy (lib/classOffe
   assert.equal(classClaimedDm({ name: 'A B', grad_year: 2028, sport: 'volleyball', id: 'abcdef01-2345-4678-89ab-cdef01234567' }, { primetime: false }), '');
   assert.match(classClaimedDm({ name: 'A B', grad_year: 2028, sport: 'volleyball', id: 'abcdef01-2345-4678-89ab-cdef01234567' }, { primetime: true }), /Class of 2028 Primetime Recruiting/);
   assert.equal(classClaimedDm({ name: 'A B', grad_year: 2030, sport: 'softball', id: 'abcdef01-2345-4678-89ab-cdef01234567' }), '');
+});
+
+test('a member hold from the site still blocks, even with the app-built class offer', () => {
+  for (const held of ['Not sent: already a current member (matched on profile). The Founding offer is never sent to a current member.', 'Already a member: no sales DM.', 'Something new the site holds for']) {
+    assert.equal(lib.dmFor({ ...claimed, _sales: { held } }).ok, false, held);
+    assert.equal(noClass.dmFor({ ...claimed, _sales: { held } }).ok, false, held);
+  }
+});
+test('opt-outs and contact holds never reach the DM', () => {
+  assert.equal(lib.dmFor({ ...claimed, contact_hold: true, contact_hold_reasons: ['do not contact'] }).ok, false);
+  assert.equal(lib.dmFor({ ...claimed, offer_refused: true }).ok, false);
 });

@@ -959,6 +959,9 @@ import {render as renderClaimProfile, VERSION as CLAIM_DM_VERSION} from '/js/pw-
       // CEO 2026-12-16 ("All of these that are just claimed don't open the IG dm"): the class offer is a bonus, never a
       // gate. While it loads, or when the site holds it (no offer on sale for her class) or the call fails, the claimed
       // Selected DM is used so COPY + OPEN DM always works. Real contact holds still stop the send in preflightDm.
+      // A hold the site gives for who she is (a current member, or anything not listed here) still blocks. Only
+      // "no copy right now" answers fall back: not on sale, claim not seen yet, or the membership check failing.
+      if(a._sales&&a._sales.held&&!/^(No membership is on sale|Not claimed yet|Not sent: membership could not be checked)/.test(String(a._sales.held)))return {text:a._sales.held,ok:false,selected:true,selClaimed:true};
       if(a._sales&&!a._sales.held&&a._sales.message&&/Thanks for claiming your profile/.test(a._sales.message))return {text:a._sales.message,ok:true,selected:true,selClaimed:true,classOffer:true};
     }
     // Same approved class offer words, built here when the site's copy is not available (slow, held or failed).
