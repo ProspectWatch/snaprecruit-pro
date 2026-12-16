@@ -956,9 +956,10 @@ import {render as renderClaimProfile, VERSION as CLAIM_DM_VERSION} from '/js/pw-
     // class offer DM the site builds (thanks for claiming, reviewed, offer for her class), not the older Selected copy.
     // The older copy stays only as the fallback when the site has no class offer for her.
     if(m==='selected_claimed'){
-      if(!a._sales)return {text:'Loading the class offer DM\u2026',ok:false,selected:true,selClaimed:true};
-      if(a._sales.held)return {text:a._sales.held,ok:false,selected:true,selClaimed:true};
-      if(a._sales.message&&/Thanks for claiming your profile/.test(a._sales.message))return {text:a._sales.message,ok:true,selected:true,selClaimed:true,classOffer:true};
+      // CEO 2026-12-16 ("All of these that are just claimed don't open the IG dm"): the class offer is a bonus, never a
+      // gate. While it loads, or when the site holds it (no offer on sale for her class) or the call fails, the claimed
+      // Selected DM is used so COPY + OPEN DM always works. Real contact holds still stop the send in preflightDm.
+      if(a._sales&&!a._sales.held&&a._sales.message&&/Thanks for claiming your profile/.test(a._sales.message))return {text:a._sales.message,ok:true,selected:true,selClaimed:true,classOffer:true};
     }
     if(m==='selected_claimed'){var sc=selectedClaimedDm(a);return sc?{text:sc,ok:true,selected:true,selClaimed:true}:{text:'The Selected DM could not be built for this athlete.',ok:false,selected:true,selClaimed:true}}
     if(m==='sales'&&!/^volleyball$/i.test(String(a.sport||'')))return {text:'The sales DM is for volleyball. Other sports need approved sales wording first.',ok:false};
@@ -1003,8 +1004,8 @@ import {render as renderClaimProfile, VERSION as CLAIM_DM_VERSION} from '/js/pw-
   function loadSales(a){
     var lm=a?modeOf(a):'';if(!a||(lm!=='sales'&&lm!=='selected_claimed')||a._sales)return;
     fetch(API_SALES+'?id='+encodeURIComponent(a.id),{headers:headers()}).then(function(res){return res.json().then(function(j){return res.ok?j:{error:j.error||'The sales DM could not be loaded.'}})})
-      .then(function(j){a._sales=j||{error:'The sales DM could not be loaded.'};if(j&&j.sentAt&&!a.sales_dm_at)a.sales_dm_at=j.sentAt;refreshDm(a)},
-            function(){a._sales={error:'The sales DM could not be loaded. Try again.'};refreshDm(a)});
+      .then(function(j){a._sales=j||{error:'The sales DM could not be loaded.'};if(j&&j.sentAt&&!a.sales_dm_at)a.sales_dm_at=j.sentAt;if(currentAthlete===a)refreshDm(a)},
+            function(){a._sales={error:'The sales DM could not be loaded. Try again.'};if(currentAthlete===a)refreshDm(a)});
   }
   $('dmToneRow').addEventListener('click',function(e){
     var b=e.target.closest('.segBtn');if(!b)return;
