@@ -439,3 +439,31 @@ export function selectedClaimedDm(a, now = new Date()) {
   if (!first || !link) return '';
   return selectedDmText(first, link);
 }
+
+// Claimed-profile class offer DM (CEO 2026-12-16, pop-up "Approve this copy"). Mirror of pw-hs-dashboard
+// lib/classOfferDm.js claimedOffer: update there first. The DM app uses the site's copy from /api/hs-sales-dm when it
+// answers; this builds the same words in the app when that call is slow, held or fails, so a claimed athlete never
+// falls back to the older Selected copy. No price, code or date beyond the fixed NCAA contact dates.
+const CLAIMED_PROGRAM = Object.freeze({ 2028: 'Primetime Recruiting', 2029: 'Sophomore Rising', 2030: 'Freshman Foundation', 2031: 'Launch Year' });
+const CLAIMED_CLASS_LINE = Object.freeze({
+  2028: 'This is the Primetime recruiting window, and college coaches are narrowing their lists now.',
+  2029: 'Division I coaches can start contacting you on June 15, 2027, and the months before then are when you build your base.',
+  2030: 'Division I coaches can start contacting you on June 15, 2028. Freshman year is the time to explore and build the right habits.',
+  2031: 'Division I coaches can start contacting you on June 15, 2029, and the athletes who start high school with a plan are the ones who are ready.',
+});
+export const CLASS_CLAIMED_DM_VERSION = 'pw-class-claimed-offer/2026-12-16.v1';
+export function classClaimedDm(a, { primetime = PRIMETIME_2028 } = {}) {
+  const g = Number(a && a.grad_year);
+  if (!CLAIMED_PROGRAM[g] || (g === 2028 && !primetime)) return '';
+  if (a.sport && !/^volleyball$/i.test(String(a.sport))) return '';
+  const { first } = splitName(a && a.name);
+  const hex = String((a && a.id) || '').toLowerCase().replace(/-/g, '');
+  if (!first || first.length > 50 || /[\[\]{}<>\u2014\r\n]/.test(first) || !/^[0-9a-f]{32}$/.test(hex)) return '';
+  return [
+    `Hey ${first}! It's Stuart from Prospect Watch. Thanks for claiming your profile.`,
+    `We have had a chance to review your profile and would like to offer you the opportunity to join our Class of ${g} ${CLAIMED_PROGRAM[g]} program. ${CLAIMED_CLASS_LINE[g]}`,
+    'When you join, our staff reviews your film, academics and athletic info, and your public profile shows "Reviewed by Prospect Watch."',
+    `Your personal invitation:\nhttps://verified.prospect-watch.com/c/${hex.slice(0, 10)}`,
+    'Stuart Brown\nProspect Watch\nCo-Founder',
+  ].join('\n\n');
+}

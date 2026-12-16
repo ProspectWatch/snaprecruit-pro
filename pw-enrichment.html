@@ -475,7 +475,7 @@ html.sheetOpen,html.sheetOpen body{overflow:hidden}
 
 <script type="module">
 import {buildSuggestions} from '/js/snaprecruit-core.mjs';
-import {holdText, buildClaimDmDetailed, commitDm, COMMIT_DM_VERSION, selectedClaimedDm, SELECTED_CLAIMED_DM_VERSION} from '/js/pw-founding-dm.mjs';
+import {holdText, buildClaimDmDetailed, commitDm, COMMIT_DM_VERSION, selectedClaimedDm, SELECTED_CLAIMED_DM_VERSION, classClaimedDm} from '/js/pw-founding-dm.mjs';
 // The Selected DM (CEO 2026-12-11/12) is recorded as a claim-DM version, so DM 1 and the follow-up timing work as before.
 var SELECTED_CLAIM_VERSION='pw-free-profile-claim/2026-12-13.selected-v7';
 import {render as renderClaimProfile, VERSION as CLAIM_DM_VERSION} from '/js/pw-claim-profile.mjs';
@@ -961,6 +961,8 @@ import {render as renderClaimProfile, VERSION as CLAIM_DM_VERSION} from '/js/pw-
       // Selected DM is used so COPY + OPEN DM always works. Real contact holds still stop the send in preflightDm.
       if(a._sales&&!a._sales.held&&a._sales.message&&/Thanks for claiming your profile/.test(a._sales.message))return {text:a._sales.message,ok:true,selected:true,selClaimed:true,classOffer:true};
     }
+    // Same approved class offer words, built here when the site's copy is not available (slow, held or failed).
+    if(m==='selected_claimed'){var cc=classClaimedDm(a);if(cc)return {text:cc,ok:true,selected:true,selClaimed:true,classOffer:true}}
     if(m==='selected_claimed'){var sc=selectedClaimedDm(a);return sc?{text:sc,ok:true,selected:true,selClaimed:true}:{text:'The Selected DM could not be built for this athlete.',ok:false,selected:true,selClaimed:true}}
     if(m==='sales'&&!/^volleyball$/i.test(String(a.sport||'')))return {text:'The sales DM is for volleyball. Other sports need approved sales wording first.',ok:false};
     if(m==='sales'){
