@@ -39,7 +39,7 @@ test('claimed Selected athlete: a held or failed class offer falls back, it neve
     const cls = lib.dmFor({ ...claimed, _sales });
     assert.equal(cls.ok, true);
     assert.equal(cls.classOffer, true);
-    assert.match(cls.text, /Class of 2030 Freshman Foundation program/);
+    assert.match(cls.text, /PW Verified Next, our membership for the Class of 2030/);
   }
 });
 
@@ -53,14 +53,14 @@ test('the app-built class offer DM is word for word the site copy (lib/classOffe
   const t = classClaimedDm({ name: 'Sophia Owens', grad_year: 2030, sport: 'volleyball', id: 'abcdef01-2345-4678-89ab-cdef01234567' });
   assert.equal(t, [
     "Hey Sophia! It's Stuart from Prospect Watch. Thanks for claiming your profile.",
-    "We have had a chance to review your profile and would like to offer you the opportunity to join our Class of 2030 Freshman Foundation program. Division I coaches can start contacting you on June 15, 2028. Freshman year is the time to explore and build the right habits.",
+    "We have had a chance to review your profile and would like to offer you the opportunity to join PW Verified Next, our membership for the Class of 2030. Division I coaches can start contacting you on June 15, 2028. Freshman year is the time to explore and build the right habits.",
     'When you join, our staff reviews your film, academics and athletic info, and your public profile shows "Reviewed by Prospect Watch."',
-    'Your personal invitation:\nhttps://verified.prospect-watch.com/c/abcdef0123',
+    'Your personal invitation:\nhttps://verified.prospect-watch.com/s/abcdef0123',
     'Stuart Brown\nProspect Watch\nCo-Founder',
   ].join('\n\n'));
   assert.ok(!/\u2014|\$|code/i.test(t), 'no em dash, price or code');
   assert.equal(classClaimedDm({ name: 'A B', grad_year: 2028, sport: 'volleyball', id: 'abcdef01-2345-4678-89ab-cdef01234567' }, { primetime: false }), '');
-  assert.match(classClaimedDm({ name: 'A B', grad_year: 2028, sport: 'volleyball', id: 'abcdef01-2345-4678-89ab-cdef01234567' }, { primetime: true }), /Class of 2028 Primetime Recruiting/);
+  assert.match(classClaimedDm({ name: 'A B', grad_year: 2028, sport: 'volleyball', id: 'abcdef01-2345-4678-89ab-cdef01234567' }, { primetime: true }), /PW Verified Primetime, our membership for the Class of 2028/);
   assert.equal(classClaimedDm({ name: 'A B', grad_year: 2030, sport: 'softball', id: 'abcdef01-2345-4678-89ab-cdef01234567' }), '');
 });
 
