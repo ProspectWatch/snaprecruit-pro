@@ -74,6 +74,11 @@
 .fwToggle.on .dot{background:var(--ms-gold-bright)}
 .segRow{display:flex;gap:7px;margin-top:8px}
 .segRow[hidden]{display:none}
+#readyRow .segBtn{color:var(--ms-success);min-height:44px}
+#readyRow .segBtn.on{border-color:var(--ms-success);color:var(--ms-success);background:var(--ms-surface-2)}
+.anext{font-size:11.5px;line-height:1.4;margin-top:3px;color:var(--ms-text-2)}
+.anext.ok{color:var(--ms-success);font-weight:700}
+.readyNone{font-size:13px;line-height:1.5;color:var(--ms-text-2);padding:14px 2px}
 .segBtn{flex:1;height:38px;border-radius:10px;border:1px solid var(--ms-border);background:var(--ms-surface);color:var(--ms-text-2);font-size:10.5px;font-weight:700;letter-spacing:.08em}
 .segBtn.on{border-color:var(--ms-gold);color:var(--ms-gold-bright);background:var(--ms-surface-2)}
 .controls .bar{margin:12px 0 -6px;opacity:0;transition:opacity 150ms}
@@ -310,6 +315,9 @@ html.sheetOpen body{position:fixed;left:0;right:0;width:100%}
         <button class="segBtn" type="button" data-v="selected_unsent">SELECTED DM: NOT SENT</button>
         <button class="segBtn" type="button" data-v="selected_sent">SELECTED DM: SENT</button>
       </div>
+      <div class="segRow" id="readyRow" role="group" aria-label="Show only athletes due a DM now">
+        <button class="segBtn" type="button" id="readyBtn" aria-pressed="false">READY TO SEND NOW · OLDEST CONTACT FIRST</button>
+      </div>
       <div class="bar indeterminate" id="loadBar"><div class="fill"></div></div>
     </div>
 
@@ -497,7 +505,7 @@ import {render as renderClaimProfile, VERSION as CLAIM_DM_VERSION} from '/js/pw-
   var stateSel=$('state'), schoolInput=$('school'), missingInfoSel=$('missingInfo'), gradYearSel=$('gradYear'), fwToggle=$('fwToggle'), searchedRow=$('searchedRow');
   var photoToggle=$('photoToggle'), igToggle=$('igToggle'), snapToggle=$('snapToggle'), committedToggle=$('committedToggle'), moreBtn=$('moreBtn');
   var uncommittedSortToggle=$('uncommittedSortToggle');
-  var offerFilter='', memberFilter='non', claimedFilter='', fwOn=false, searchedFilter='', hasPhotoOn=false, hasIgOn=false, hasSnapOn=false, hasCommittedOn=false, uncommittedSortOn=false;
+  var readyOn=false, offerFilter='', memberFilter='non', claimedFilter='', fwOn=false, searchedFilter='', hasPhotoOn=false, hasIgOn=false, hasSnapOn=false, hasCommittedOn=false, uncommittedSortOn=false;
   // "Load next 100" state; every request here (name term or not) is one
   // paginated PostgREST query, so pagination applies uniformly, unlike
   // Athlete Search where it's browse-mode only.
@@ -823,11 +831,15 @@ import {render as renderClaimProfile, VERSION as CLAIM_DM_VERSION} from '/js/pw-
       lastRows=lastRows.concat(rows);
     }
     var startIdx=append?lastRows.length-rows.length:0;
+    var items=rows.map(function(a,i){return {a:a,i:startIdx+i}});
+    if(readyOn){append=false;items=readyView(lastRows)}
     var browsing=term.length<2;
     resLabel.textContent=browsing?(fwOn?'BROWSING BY FW RANK':uncommittedSortOn?'BROWSING UNCOMMITTED FIRST':'BROWSING A–Z'):'RESULTS';
-    resCount.textContent=lastRows.length+(lastRows.length===1?' athlete':' athletes');
+    resCount.textContent=readyOn?(items.length+' ready of '+lastRows.length+' loaded'):(lastRows.length+(lastRows.length===1?' athlete':' athletes'));
+    if(readyOn)resLabel.textContent='READY TO SEND';
     resMeta.hidden=false;
-    var html=rows.map(function(a,i){
+    var html=items.map(function(it){
+      var a=it.a,idx=it.i;
       var meta=[sportLabel(a.sport),a.position,a.school,a.state,a.grad_year?'Class of '+a.grad_year:null]
         .filter(Boolean).map(esc).join(' · ');
       // Once the Future Watch toggle is on, every row already has
@@ -854,15 +866,20 @@ import {render as renderClaimProfile, VERSION as CLAIM_DM_VERSION} from '/js/pw-
         :a.snap_handle?'<span class="apill done">✓ snap:'+esc(displayHandle(a.snap_handle,'snapchat'))+'</span>'
         :a.socials_searched_at?'<span class="apill done mut">✓ Searched</span>'
         :a.committed?'<span class="apill">COMMITTED</span>':'';
-      return '<div class="acardWrap"><button type="button" class="acard" data-i="'+(startIdx+i)+'">'
+      return '<div class="acardWrap"><button type="button" class="acard" data-i="'+idx+'">'
         +cardPhoto(primaryPhoto(a),a.name)
         +'<div class="amain">'
         +'<div class="aname">'+esc(a.name)+'</div>'
         +(meta?'<div class="aline">'+meta+'</div>':'')
         +(extra?'<div class="aloc">'+extra+'</div>':'')
+        +readyLine(a)
         +'</div>'+(tags?'<span class="apills">'+tags+pill+'</span>':pill)+'</button>'
-        +quickActions(a,startIdx+i)+'</div>';
+        +quickActions(a,idx)+'</div>';
     }).join('');
+    if(readyOn&&!items.length){
+      var soon=lastRows.map(readyInfo).filter(function(r){return r.opensOn}).map(function(r){return String(r.opensOn)}).sort()[0];
+      html='<div class="readyNone">None of the '+lastRows.length+' loaded athletes is due a DM right now.'+(soon?' The next follow-up opens '+esc(shortDay(soon))+'.':'')+(hasMore?' Tap LOAD NEXT 100 to check more.':'')+'</div>';
+    }
     if(append)list.insertAdjacentHTML('beforeend',html);else list.innerHTML=html;
     updateMoreBtn();
   }
@@ -947,6 +964,36 @@ import {render as renderClaimProfile, VERSION as CLAIM_DM_VERSION} from '/js/pw-
     return 'dm1';
   }
   var STEP_NAME={1:'DM 1',2:'Follow-up'};
+  // Ready to send (CEO 2026-12-19: "filter by which of these are eligible to be sent a new DM. They all have different
+  // contact dates so I need a way to sort so I can send"). Ready = the sheet would load a DM that can be copied right now
+  // (the same dmFor rules, so the follow-up only once the 3 day wait is over). Sorted by last contact, oldest first.
+  function lastContactAt(a){
+    var t=[a&&a.claim_dm&&a.claim_dm.at,a&&a.dm_seq&&a.dm_seq.last&&a.dm_seq.last.at,a&&a.sales_dm_at,a&&a.offer_sent_at].filter(Boolean).map(String).sort();
+    return t.length?t[t.length-1]:null;
+  }
+  function readyInfo(a){
+    if(!a||!a.ig_handle||(a.dm_seq&&a.dm_seq.blocked))return {ready:false,next:''};
+    var m=modeOf(a);
+    if(m==='wait')return {ready:false,next:'Follow-up DM',opensOn:seqOf(a).dueOn||null};
+    var NEXT={commit:'Commitment DM',selected_claimed:'Class offer DM',sales:'Sales DM',followup:'Follow-up DM',dm1:'Claim DM 1',selected:'Selected DM'};
+    if(!NEXT[m])return {ready:false,next:''};
+    var ok=(m==='sales'&&!a._sales)
+      ?(a.contact_hold===false&&!memberHeld(a)&&/^volleyball$/i.test(String(a.sport||''))&&!a.sales_dm_at)
+      :dmFor(a).ok===true;
+    return {ready:!!ok,next:NEXT[m]};
+  }
+  function readyLine(a){
+    var r=readyInfo(a),last=shortDay(lastContactAt(a));
+    if(r.ready)return '<div class="anext ok">Ready now: '+esc(r.next)+(last?' \u00b7 last contact '+esc(last):'')+'</div>';
+    if(r.next&&r.opensOn!==undefined)return '<div class="anext">'+esc(r.next)+' opens '+esc(shortDay(r.opensOn)||'3 days after DM 1')+'</div>';
+    return '';
+  }
+  function readyView(rows){
+    return rows.map(function(a,i){return {a:a,i:i,r:readyInfo(a)}}).filter(function(x){return x.r.ready}).sort(function(x,y){
+      var p=lastContactAt(x.a)||'9999',q=lastContactAt(y.a)||'9999';
+      return p<q?-1:p>q?1:x.i-y.i;
+    });
+  }
   function seqLine(a){
     var m=modeOf(a),q=seqOf(a),bits=[];
     if(m==='sales')return a.sales_dm_at?'Claimed. Sales DM sent '+shortDay(a.sales_dm_at)+'.':'Claimed: this athlete is now in the sales pipeline.';
@@ -1794,6 +1841,12 @@ import {render as renderClaimProfile, VERSION as CLAIM_DM_VERSION} from '/js/pw-
     if(!b)return;
     var v=b.getAttribute('data-v');
     setOfferFilter(offerFilter===v?'':v);
+  });
+  // Ready to send now: works on the athletes already loaded, together with every other filter (state, class, SENT...).
+  $('readyBtn').addEventListener('click',function(){
+    readyOn=!readyOn;
+    this.classList.toggle('on',readyOn);this.setAttribute('aria-pressed',readyOn?'true':'false');
+    if(lastRows.length)render(lastRows,q.value.trim(),sportSel.value,false);
   });
 
   // DM sent (CEO 2026-11-18): restores the sent button under COPY DM. Records

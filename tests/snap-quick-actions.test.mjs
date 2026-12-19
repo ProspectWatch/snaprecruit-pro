@@ -9,7 +9,7 @@ const html = readFileSync(new URL('../pw-enrichment.html', import.meta.url), 'ut
 
 test('every list row carries the quick-action bar, outside the row button (no nested buttons)', () => {
   assert.match(html, /'<div class="acardWrap"><button type="button" class="acard"/);
-  assert.match(html, /\+'<\/button>'\n\s+\+quickActions\(a,startIdx\+i\)\+'<\/div>';/);
+  assert.match(html, /\+'<\/button>'\n\s+\+quickActions\(a,idx\)\+'<\/div>';/);
   assert.match(html, /var qb=e\.target\.closest\('\.qbtn'\);\n\s+if\(qb\)\{e\.preventDefault\(\);quickAction\(qb\);return\}/);
   assert.match(html, /\.qbtn\{[^}]*min-height:44px/, '44px tap targets');
 });
