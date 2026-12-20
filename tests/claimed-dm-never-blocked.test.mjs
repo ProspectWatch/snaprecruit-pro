@@ -44,7 +44,7 @@ test('claimed Selected athlete: a held or failed class offer falls back, it neve
 });
 
 test('claimed Selected athlete: the class offer DM is used when the site returns one', () => {
-  const dm = lib.dmFor({ ...claimed, _sales: { message: 'Hi Sophia! Thanks for claiming your profile. Offer' } });
+  const dm = lib.dmFor({ ...claimed, _sales: { message: 'Hey Sophia!\n\nWe have had a chance to review your profile and would like to offer you the opportunity to join PW Verified Next' } });
   assert.equal(dm.ok, true);
   assert.equal(dm.classOffer, true);
 });
@@ -52,7 +52,7 @@ test('claimed Selected athlete: the class offer DM is used when the site returns
 test('the app-built class offer DM is word for word the site copy (lib/classOfferDm.js claimedOffer)', () => {
   const t = classClaimedDm({ name: 'Sophia Owens', grad_year: 2030, sport: 'volleyball', id: 'abcdef01-2345-4678-89ab-cdef01234567' });
   assert.equal(t, [
-    "Hey Sophia! It's Stuart from Prospect Watch. Thanks for claiming your profile.",
+    "Hey Sophia!",
     "We have had a chance to review your profile and would like to offer you the opportunity to join PW Verified Next, our membership for the Class of 2030. Division I coaches can start contacting you on June 15, 2028. Freshman year is the time to explore and build the right habits.",
     'When you join, our staff reviews your film, academics and athletic info, and your public profile shows "Reviewed by Prospect Watch."',
     'Your personal invitation:\nhttps://verified.prospect-watch.com/s/abcdef0123',

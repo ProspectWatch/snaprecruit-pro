@@ -453,7 +453,7 @@ const CLAIMED_CLASS_LINE = Object.freeze({
   2030: 'Division I coaches can start contacting you on June 15, 2028. Freshman year is the time to explore and build the right habits.',
   2031: 'Division I coaches can start contacting you on June 15, 2029, and the athletes who start high school with a plan are the ones who are ready.',
 });
-export const CLASS_CLAIMED_DM_VERSION = 'pw-class-claimed-offer/2026-12-18.v2';
+export const CLASS_CLAIMED_DM_VERSION = 'pw-class-claimed-offer/2026-12-20.v3';
 export function classClaimedDm(a, { primetime = PRIMETIME_2028 } = {}) {
   const g = Number(a && a.grad_year);
   if (!CLAIMED_PROGRAM[g] || (g === 2028 && !primetime)) return '';
@@ -462,7 +462,8 @@ export function classClaimedDm(a, { primetime = PRIMETIME_2028 } = {}) {
   const hex = String((a && a.id) || '').toLowerCase().replace(/-/g, '');
   if (!first || first.length > 50 || /[\[\]{}<>\u2014\r\n]/.test(first) || !/^[0-9a-f]{32}$/.test(hex)) return '';
   return [
-    `Hey ${first}! It's Stuart from Prospect Watch. Thanks for claiming your profile.`,
+    // CEO 2026-12-20: the opening "It's Stuart from Prospect Watch. Thanks for claiming your profile." removed (too repetitive).
+    `Hey ${first}!`,
     `We have had a chance to review your profile and would like to offer you the opportunity to join PW Verified ${CLAIMED_PROGRAM[g]}, our membership for the Class of ${g}. ${CLAIMED_CLASS_LINE[g]}`,
     'When you join, our staff reviews your film, academics and athletic info, and your public profile shows "Reviewed by Prospect Watch."',
     // /s/, not /c/ (CEO 2026-12-18): /c/ opens the free-claim page with the Founding offer, /s/ the class invitation.
