@@ -311,6 +311,11 @@ html.sheetOpen body{position:fixed;left:0;right:0;width:100%}
         <button class="segBtn" type="button" data-v="sent">SENT</button>
         <button class="segBtn" type="button" data-v="blocked">CAN'T DM</button>
       </div>
+      <div class="segRow" id="blockedFilterRow" role="group" aria-label="Filter Can't DM by reason">
+        <button class="segBtn" type="button" data-v="blocked_follow">CAN'T DM: MUST FOLLOW US</button>
+        <button class="segBtn" type="button" data-v="blocked_handle">CAN'T DM: BAD HANDLE</button>
+        <button class="segBtn" type="button" data-v="blocked_nobutton">CAN'T DM: NO MESSAGE BUTTON</button>
+      </div>
       <div class="segRow" id="selectedFilterRow" role="group" aria-label="Filter by Selected DM">
         <button class="segBtn" type="button" data-v="selected_unsent">SELECTED DM: NOT SENT</button>
         <button class="segBtn" type="button" data-v="selected_sent">SELECTED DM: SENT</button>
@@ -814,7 +819,7 @@ import {render as renderClaimProfile, VERSION as CLAIM_DM_VERSION} from '/js/pw-
     if(!append){
       if(!rows.length){
         var name=sport?sportLabel(sport):'';
-        var extraBits=[name,stateSel.value,gradYearSel.value?'Class of '+gradYearSel.value:'',fwOn?'Future Watch':'',hasPhotoOn?'Has Photo':'',hasIgOn?'Has Instagram':'',hasSnapOn?'Has Snapchat':'',hasCommittedOn?'Committed':'',searchedFilter==='no'?'Unsearched':searchedFilter==='yes'?'Searched':'',offerFilter==='unsent'?'Not sent':offerFilter==='sent'?'Sent':offerFilter==='blocked'?"Can't DM":offerFilter==='selected_unsent'?'Selected DM not sent':offerFilter==='selected_sent'?'Selected DM sent':'']
+        var extraBits=[name,stateSel.value,gradYearSel.value?'Class of '+gradYearSel.value:'',fwOn?'Future Watch':'',hasPhotoOn?'Has Photo':'',hasIgOn?'Has Instagram':'',hasSnapOn?'Has Snapchat':'',hasCommittedOn?'Committed':'',searchedFilter==='no'?'Unsearched':searchedFilter==='yes'?'Searched':'',offerFilter==='unsent'?'Not sent':offerFilter==='sent'?'Sent':offerFilter==='blocked'?"Can't DM":offerFilter==='blocked_follow'?"Can't DM: must follow us":offerFilter==='blocked_handle'?"Can't DM: bad handle":offerFilter==='blocked_nobutton'?"Can't DM: no Message button":offerFilter==='selected_unsent'?'Selected DM not sent':offerFilter==='selected_sent'?'Selected DM sent':'']
           .filter(Boolean).join(', ');
         $('emptyMsg').textContent=term.length>=2
           ?('No athletes match “'+term+'”'+(extraBits?' ('+extraBits+')':'')+'.')
@@ -1826,7 +1831,7 @@ import {render as renderClaimProfile, VERSION as CLAIM_DM_VERSION} from '/js/pw-
   // Selected pool (volleyball, 2028 to 2030) by whether its Selected DM is marked sent; a second tap turns it off.
   function setOfferFilter(v){
     offerFilter=v;
-    ['offerFilterRow','selectedFilterRow'].forEach(function(id){
+    ['offerFilterRow','blockedFilterRow','selectedFilterRow'].forEach(function(id){
       Array.prototype.forEach.call($(id).querySelectorAll('.segBtn'),function(x){x.classList.toggle('on',x.getAttribute('data-v')===v)});
     });
     clearTimeout(debounceT);runSearch();
@@ -1835,6 +1840,13 @@ import {render as renderClaimProfile, VERSION as CLAIM_DM_VERSION} from '/js/pw-
     var b=e.target.closest('.segBtn');
     if(!b)return;
     setOfferFilter(b.getAttribute('data-v'));
+  });
+  // Can't DM by reason (CEO 2026-12-20): must follow us first, or a bad stored handle (account not found).
+  $('blockedFilterRow').addEventListener('click',function(e){
+    var b=e.target.closest('.segBtn');
+    if(!b)return;
+    var v=b.getAttribute('data-v');
+    setOfferFilter(offerFilter===v?'':v);
   });
   $('selectedFilterRow').addEventListener('click',function(e){
     var b=e.target.closest('.segBtn');
@@ -1879,12 +1891,12 @@ import {render as renderClaimProfile, VERSION as CLAIM_DM_VERSION} from '/js/pw-
   }
   // Can't DM (CEO 2026-11-27, lib/igDmSequence.js in pw-hs-dashboard): note that this account could not be
   // messaged, with the reason, so it drops out of DM work and shows in the CAN'T DM filter. Undo puts it back.
-  var DM_REASONS=[['must_follow','Must follow first'],['no_dm_button','No Message button'],['account_not_found','Account not found']];
+  var DM_REASONS=[['must_follow','Must follow us first'],['no_dm_button','No Message button'],['account_not_found','Account not found (bad handle)']];
   var blockOpen=false;
   function blockHtml(a){
     if(!a.ig_handle)return '';
     var b=a.dm_seq&&a.dm_seq.blocked;
-    if(b)return '<p class="offerErr">'+esc(a.dm_seq.label)+'</p><button type="button" class="offerUndo" id="dmUnblock"'+(dmBusy?' disabled':'')+'>Undo: DM again</button>';
+    if(b)return '<p class="offerErr">'+esc(a.dm_seq.label)+'</p>'+(b.reason==='account_not_found'?'<p class="offerErr">The stored Instagram handle is wrong. Fix it with EDIT, then Undo.</p>':'')+'<button type="button" class="offerUndo" id="dmUnblock"'+(dmBusy?' disabled':'')+'>Undo: DM again</button>';
     if(!blockOpen)return '<button type="button" class="dmBlockBtn" id="dmBlockOpen"'+(dmBusy?' disabled':'')+">CAN'T DM</button>";
     return '<div class="dmReasons" role="group" aria-label="Why the DM could not be sent">'+DM_REASONS.map(function(r){return '<button type="button" data-reason="'+r[0]+'"'+(dmBusy?' disabled':'')+'>'+esc(r[1])+'</button>'}).join('')+'</div>';
   }
