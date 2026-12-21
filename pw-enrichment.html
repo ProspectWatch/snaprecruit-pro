@@ -150,6 +150,7 @@ html.sheetOpen body{position:fixed;left:0;right:0;width:100%}
 .dmBox:focus{outline:none;border-color:var(--ms-gold)}
 .dmReset{display:block;margin:-2px 0 10px;font-size:11px;font-weight:600;color:var(--ms-muted);background:none;border:0;padding:0;text-decoration:underline;text-underline-offset:2px}
 .dmHint{margin:0 0 10px;font-size:11px;color:var(--ms-muted)}
+.dmPace{margin:0 0 10px;font-size:12px;font-weight:700}.dmPace.near{color:var(--ms-warn,#E0A93B)}.dmPace.over{color:var(--ms-danger,#E0554B)}
 /* One-tap MaxPreps check in the player sheet (profile, or a name+school search) */
 .mpBtn{display:flex;align-items:center;justify-content:center;gap:8px;margin:12px 0 6px;padding:12px 14px;border-radius:12px;border:1px solid var(--ms-gold-bright);background:rgba(212,175,55,.1);color:var(--ms-gold-bright);font-size:13px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;text-decoration:none}
 .mpBtn.search{background:transparent;border-color:var(--ms-border)}
@@ -311,6 +312,11 @@ html.sheetOpen body{position:fixed;left:0;right:0;width:100%}
         <button class="segBtn" type="button" data-v="sent">SENT</button>
         <button class="segBtn" type="button" data-v="blocked">CAN'T DM</button>
       </div>
+      <div class="segRow" id="blockedFilterRow" role="group" aria-label="Filter Can't DM by reason">
+        <button class="segBtn" type="button" data-v="blocked_follow">CAN'T DM: MUST FOLLOW US</button>
+        <button class="segBtn" type="button" data-v="blocked_handle">CAN'T DM: BAD HANDLE</button>
+        <button class="segBtn" type="button" data-v="blocked_nobutton">CAN'T DM: NO MESSAGE BUTTON</button>
+      </div>
       <div class="segRow" id="selectedFilterRow" role="group" aria-label="Filter by Selected DM">
         <button class="segBtn" type="button" data-v="selected_unsent">SELECTED DM: NOT SENT</button>
         <button class="segBtn" type="button" data-v="selected_sent">SELECTED DM: SENT</button>
@@ -465,6 +471,7 @@ html.sheetOpen body{position:fixed;left:0;right:0;width:100%}
 
     <div class="dSectHead"><span class="eyebrow gold" id="dmHead">FREE PROFILE CLAIM DM</span></div>
     <p class="dmHint" id="dmSeqLine" hidden></p>
+    <p class="dmHint dmPace" id="dmPace" role="status" hidden></p>
     <div class="segRow" id="dmStyleRow" role="group" aria-label="Who the DM is to" hidden>
       <button class="segBtn on" type="button" data-style="standard">TO ATHLETE</button>
       <button class="segBtn" type="button" data-style="guardian">TO PARENT</button>
@@ -472,6 +479,7 @@ html.sheetOpen body{position:fixed;left:0;right:0;width:100%}
     <div class="segRow" id="dmToneRow" role="group" aria-label="DM wording" hidden>
       <button class="segBtn on" type="button" data-tone="content">CONTENT DM</button>
       <button class="segBtn" type="button" data-tone="basic">BASIC</button>
+      <button class="segBtn" type="button" data-tone="nolink">NO LINK</button>
     </div>
     <p class="dmHint" id="dmHistory" hidden></p>
     <p class="dmHint" id="dmNoHandle" hidden>No Instagram handle on file yet. COPY + OPEN DM will search their name on Instagram instead.</p>
@@ -814,7 +822,7 @@ import {render as renderClaimProfile, VERSION as CLAIM_DM_VERSION} from '/js/pw-
     if(!append){
       if(!rows.length){
         var name=sport?sportLabel(sport):'';
-        var extraBits=[name,stateSel.value,gradYearSel.value?'Class of '+gradYearSel.value:'',fwOn?'Future Watch':'',hasPhotoOn?'Has Photo':'',hasIgOn?'Has Instagram':'',hasSnapOn?'Has Snapchat':'',hasCommittedOn?'Committed':'',searchedFilter==='no'?'Unsearched':searchedFilter==='yes'?'Searched':'',offerFilter==='unsent'?'Not sent':offerFilter==='sent'?'Sent':offerFilter==='blocked'?"Can't DM":offerFilter==='selected_unsent'?'Selected DM not sent':offerFilter==='selected_sent'?'Selected DM sent':'']
+        var extraBits=[name,stateSel.value,gradYearSel.value?'Class of '+gradYearSel.value:'',fwOn?'Future Watch':'',hasPhotoOn?'Has Photo':'',hasIgOn?'Has Instagram':'',hasSnapOn?'Has Snapchat':'',hasCommittedOn?'Committed':'',searchedFilter==='no'?'Unsearched':searchedFilter==='yes'?'Searched':'',offerFilter==='unsent'?'Not sent':offerFilter==='sent'?'Sent':offerFilter==='blocked'?"Can't DM":offerFilter==='blocked_follow'?"Can't DM: must follow us":offerFilter==='blocked_handle'?"Can't DM: bad handle":offerFilter==='blocked_nobutton'?"Can't DM: no Message button":offerFilter==='selected_unsent'?'Selected DM not sent':offerFilter==='selected_sent'?'Selected DM sent':'']
           .filter(Boolean).join(', ');
         $('emptyMsg').textContent=term.length>=2
           ?('No athletes match “'+term+'”'+(extraBits?' ('+extraBits+')':'')+'.')
@@ -1027,7 +1035,7 @@ import {render as renderClaimProfile, VERSION as CLAIM_DM_VERSION} from '/js/pw-
       // A hold the site gives for who she is (a current member, or anything not listed here) still blocks. Only
       // "no copy right now" answers fall back: not on sale, claim not seen yet, or the membership check failing.
       if(a._sales&&a._sales.held&&!/^(No membership is on sale|Not claimed yet|Not sent: membership could not be checked)/.test(String(a._sales.held)))return {text:a._sales.held,ok:false,selected:true,selClaimed:true};
-      if(a._sales&&!a._sales.held&&a._sales.message&&/Thanks for claiming your profile/.test(a._sales.message))return {text:a._sales.message,ok:true,selected:true,selClaimed:true,classOffer:true};
+      if(a._sales&&!a._sales.held&&a._sales.message&&/would like to offer you the opportunity to join PW Verified/.test(a._sales.message))return {text:a._sales.message,ok:true,selected:true,selClaimed:true,classOffer:true};
     }
     // Same approved class offer words, built here when the site's copy is not available (slow, held or failed).
     if(m==='selected_claimed'){var cc=classClaimedDm(a);if(cc)return {text:cc,ok:true,selected:true,selClaimed:true,classOffer:true}}
@@ -1052,7 +1060,7 @@ import {render as renderClaimProfile, VERSION as CLAIM_DM_VERSION} from '/js/pw-
       return {text:'The Selected DM could not be built for this athlete.',ok:false,selected:true};
     }
     var first=String(a.name||'').trim().split(/\s+/)[0];
-    var ctx={athleteFirst:first,gradYear:a.grad_year,sport:a.sport,gender:a.gender,athleteId:a.id,eligibilityChecked:true,suppressionChecked:true,profileUnclaimed:a.profile_unclaimed===true};
+    var ctx={athleteFirst:first,gradYear:a.grad_year,sport:a.sport,gender:a.gender,athleteId:a.id,eligibilityChecked:true,suppressionChecked:true,profileUnclaimed:a.profile_unclaimed===true,personalLine:a.personal_line&&a.personal_line.athlete,personalLineGuardian:a.personal_line&&a.personal_line.guardian};
     if(m==='followup'){ctx.priorClaimMessageSent=true;ctx.followupCount=0;ctx.inviteUrl=classInviteLink(a.id)}
     var draft=renderClaimProfile(ctx,{channel:'dm',audience:dmStyle==='guardian'?'guardian':'athlete',variant:m==='followup'?'followup':'general',tone:dmTone});
     return {text:draft.ok?draft.body:draft.reasons.join(' '),ok:draft.ok};
@@ -1063,6 +1071,7 @@ import {render as renderClaimProfile, VERSION as CLAIM_DM_VERSION} from '/js/pw-
     a._selectedDm=!!dm.selected;a._selClaimed=!!dm.selClaimed;a._commitDm=!!dm.commit;if(dm.commit)dmStyle='standard';if(dm.selected)dmStyle='standard';
     $('dmHead').textContent=(m==='commit'||m==='commit_done')?'COMMITMENT DM':m==='selected_claimed'?(dm.classOffer?'CLASS OFFER DM \u00b7 CLAIMED':'SELECTED DM \u00b7 CLAIMED'):(m==='selected'||m==='selected_done')?'SELECTED DM':m==='sales'?'SALES DM \u00b7 CLAIMED':m==='followup'?'FREE PROFILE CLAIM DM \u00b7 FOLLOW-UP':(dm.selected?'SELECTED DM':'FREE PROFILE CLAIM DM')+(m==='dm1'?' \u00b7 DM 1':'');
     var line=seqLine(a);$('dmSeqLine').textContent=line;$('dmSeqLine').hidden=!line;
+    loadPace();
     $('dmStyleRow').hidden=dm.selected||dm.commit||!(m==='dm1'||m==='followup');
     Array.prototype.forEach.call($('dmStyleRow').querySelectorAll('.segBtn'),function(x){x.classList.toggle('on',x.getAttribute('data-style')===dmStyle)});
     $('dmToneRow').hidden=dm.selected||dm.commit||m!=='dm1';
@@ -1079,7 +1088,7 @@ import {render as renderClaimProfile, VERSION as CLAIM_DM_VERSION} from '/js/pw-
   }
   $('dmToneRow').addEventListener('click',function(e){
     var b=e.target.closest('.segBtn');if(!b)return;
-    dmTone=b.getAttribute('data-tone')==='basic'?'basic':'content';refreshDm(currentAthlete);
+    var t=b.getAttribute('data-tone');dmTone=t==='basic'||t==='nolink'?t:'content';refreshDm(currentAthlete);
   });
   $('dmStyleRow').addEventListener('click',function(e){
     var b=e.target.closest('.segBtn');if(!b)return;
@@ -1361,6 +1370,7 @@ import {render as renderClaimProfile, VERSION as CLAIM_DM_VERSION} from '/js/pw-
     // Second tap after a slow-path copy: the DM is already on the clipboard, so just open the thread.
     if(btn.getAttribute('data-next')==='open'){openDmThread();return}
     if(!dmFor(a).ok){done(false);return}
+    if(dmPace&&dmPace.level==='over'&&!window.confirm('Daily DM limit reached ('+dmPace.count+' of '+dmPace.limit+' today). More DMs today risk an Instagram restriction. Copy this DM anyway?'))return;
     // Fast path: a fresh, clear recheck from when the sheet opened. Everything below happens inside this one tap.
     if(dmPre.a===a&&dmPre.o&&Date.now()-dmPre.at<DM_PRE_MS&&dmPre.o.held===false&&currentAthlete===a){
       var text=dmFor(a).text;
@@ -1826,7 +1836,7 @@ import {render as renderClaimProfile, VERSION as CLAIM_DM_VERSION} from '/js/pw-
   // Selected pool (volleyball, 2028 to 2030) by whether its Selected DM is marked sent; a second tap turns it off.
   function setOfferFilter(v){
     offerFilter=v;
-    ['offerFilterRow','selectedFilterRow'].forEach(function(id){
+    ['offerFilterRow','blockedFilterRow','selectedFilterRow'].forEach(function(id){
       Array.prototype.forEach.call($(id).querySelectorAll('.segBtn'),function(x){x.classList.toggle('on',x.getAttribute('data-v')===v)});
     });
     clearTimeout(debounceT);runSearch();
@@ -1835,6 +1845,13 @@ import {render as renderClaimProfile, VERSION as CLAIM_DM_VERSION} from '/js/pw-
     var b=e.target.closest('.segBtn');
     if(!b)return;
     setOfferFilter(b.getAttribute('data-v'));
+  });
+  // Can't DM by reason (CEO 2026-12-20): must follow us first, or a bad stored handle (account not found).
+  $('blockedFilterRow').addEventListener('click',function(e){
+    var b=e.target.closest('.segBtn');
+    if(!b)return;
+    var v=b.getAttribute('data-v');
+    setOfferFilter(offerFilter===v?'':v);
   });
   $('selectedFilterRow').addEventListener('click',function(e){
     var b=e.target.closest('.segBtn');
@@ -1879,12 +1896,18 @@ import {render as renderClaimProfile, VERSION as CLAIM_DM_VERSION} from '/js/pw-
   }
   // Can't DM (CEO 2026-11-27, lib/igDmSequence.js in pw-hs-dashboard): note that this account could not be
   // messaged, with the reason, so it drops out of DM work and shows in the CAN'T DM filter. Undo puts it back.
-  var DM_REASONS=[['must_follow','Must follow first'],['no_dm_button','No Message button'],['account_not_found','Account not found']];
+  var DM_REASONS=[['must_follow','Must follow us first'],['no_dm_button','No Message button'],['account_not_found','Account not found (bad handle)'],['asked_to_stop','Asked us to stop'],['blocked_us','Blocked or reported us']];
   var blockOpen=false;
+  // Daily DM pace (pw-hs-dashboard lib/dmSafety.js, CEO 2026-12-21): people DMed today across the team, against the
+  // daily limit. Shown on the DM card; at the limit COPY asks first. Advisory: nothing here sends.
+  var dmPace=null,dmPaceAt=0;
+  function showPace(){var el=$('dmPace');if(!el)return;if(!dmPace){el.hidden=true;return}el.hidden=false;el.textContent=dmPace.line;el.className='dmHint dmPace '+(dmPace.level||'ok')}
+  function takePace(r){if(r&&r.pace&&typeof r.pace.count==='number'){dmPace=r.pace;dmPaceAt=Date.now();showPace()}}
+  function loadPace(){if(Date.now()-dmPaceAt<60000){showPace();return}dmPaceAt=Date.now();postJSON(API_OFFER,{kind:'pace'}).then(takePace,function(){})}
   function blockHtml(a){
     if(!a.ig_handle)return '';
     var b=a.dm_seq&&a.dm_seq.blocked;
-    if(b)return '<p class="offerErr">'+esc(a.dm_seq.label)+'</p><button type="button" class="offerUndo" id="dmUnblock"'+(dmBusy?' disabled':'')+'>Undo: DM again</button>';
+    if(b)return '<p class="offerErr">'+esc(a.dm_seq.label)+'</p>'+(b.reason==='account_not_found'?'<p class="offerErr">The stored Instagram handle is wrong. Fix it with EDIT, then Undo.</p>':'')+'<button type="button" class="offerUndo" id="dmUnblock"'+(dmBusy?' disabled':'')+'>Undo: DM again</button>';
     if(!blockOpen)return '<button type="button" class="dmBlockBtn" id="dmBlockOpen"'+(dmBusy?' disabled':'')+">CAN'T DM</button>";
     return '<div class="dmReasons" role="group" aria-label="Why the DM could not be sent">'+DM_REASONS.map(function(r){return '<button type="button" data-reason="'+r[0]+'"'+(dmBusy?' disabled':'')+'>'+esc(r[1])+'</button>'}).join('')+'</div>';
   }
@@ -1893,6 +1916,7 @@ import {render as renderClaimProfile, VERSION as CLAIM_DM_VERSION} from '/js/pw-
     if(!a||dmBusy)return;
     dmBusy=true;dmErr='';renderOffer();
     postJSON(API_OFFER,{id:a.id,kind:'dm_blocked',sent:!!reason,reason:reason||undefined,handle:a.ig_handle||'',via:'enrichment'}).then(function(r){
+      takePace(r);
       var lab=reason?DM_REASONS.filter(function(x){return x[0]===reason})[0][1]:'';
       a.dm_seq=Object.assign({},a.dm_seq||{},reason?{blocked:{reason:reason,at:r&&r.at},label:"Can't DM: "+lab+(shortDay(r&&r.at)?' \u00b7 '+shortDay(r&&r.at):'')}:{blocked:null,label:''});
       blockOpen=false;
@@ -1906,6 +1930,7 @@ import {render as renderClaimProfile, VERSION as CLAIM_DM_VERSION} from '/js/pw-
     if(!sent&&!window.confirm('Mark this DM as not sent?'))return;
     dmBusy=true;dmErr='';renderOffer();
     postJSON(API_OFFER,{id:a.id,kind:'claim_dm',sent:sent,version:a._commitDm?COMMIT_DM_VERSION:a._selClaimed?SELECTED_CLAIMED_DM_VERSION:a._selectedDm?SELECTED_CLAIM_VERSION:CLAIM_DM_VERSION,style:dmStyle,via:'enrichment'}).then(function(r){
+      takePace(r);
       var at=r&&r.sent?(r.at||new Date().toISOString()):null;
       a.dm_seq=Object.assign({},a.dm_seq||{},at?{last:{step:1,at:at,style:dmStyle},due:false,dueOn:new Date(Date.parse(at)+3*86400000).toISOString()}:{last:null,due:false,dueOn:null});
       a.claim_dm=r&&r.sent?{at:r.at||new Date().toISOString(),by:r.by||null,version:r.version||(a._commitDm?COMMIT_DM_VERSION:a._selClaimed?SELECTED_CLAIMED_DM_VERSION:a._selectedDm?SELECTED_CLAIM_VERSION:CLAIM_DM_VERSION)}:null;
@@ -1920,6 +1945,7 @@ import {render as renderClaimProfile, VERSION as CLAIM_DM_VERSION} from '/js/pw-
     dmBusy=true;dmErr='';renderOffer();
     var body=kind==='sales_dm'?{id:a.id,kind:'sales_dm',sent:true,via:'enrichment'}:{id:a.id,kind:'dm_sent',sent:true,step:2,style:dmStyle,via:'enrichment'};
     postJSON(API_OFFER,body).then(function(r){
+      takePace(r);
       var at=(r&&r.at)||new Date().toISOString();
       if(kind==='sales_dm')a.sales_dm_at=at;
       else a.dm_seq=Object.assign({},a.dm_seq||{},{last:{step:2,at:at,style:dmStyle},due:false,dueOn:null,next:null});

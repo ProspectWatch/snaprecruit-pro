@@ -7,6 +7,8 @@
  */
 // Class program names for the class-offer DMs (lib/classRelaunchCopy.js in pw-hs-dashboard).
 const CLASS_PROGRAM = Object.freeze({ 2028: 'Primetime Recruiting', 2029: 'Sophomore Rising', 2030: 'Freshman Foundation', 2031: 'Launch Year' });
+// Class names for the link-free DM (CEO 2026-12-17 display names; mirrors pw-hs-dashboard lib/claimProfileOutreach.cjs).
+const NOLINK_PROGRAM = Object.freeze({ 2027: 'Primetime', 2028: 'Primetime', 2029: 'Rising', 2030: 'Next', 2031: 'Launch' });
 const VERSION = 'pw-free-profile-claim/2026-12-13.v4-stuart';
 const BASE = 'https://verified.prospect-watch.com';
 const CONTACT = 'stephanie@prospect-watch.com';
@@ -76,10 +78,19 @@ function render(ctx = {}, opts = {}) {
   const channel = opts.channel || 'dm', audience = opts.audience || 'athlete', variant = opts.variant || 'general';
   // Claim DM tone (CEO 2026-12-15): 'content' is the first-outreach wording (default, unchanged); 'basic' drops "I enjoyed checking out your content".
   const basic = opts.tone === 'basic';
+  // Personal opening line (CEO pop-up 2026-12-21, DM safety): one true sentence from the stored profile in place of
+  // "I enjoyed checking out your content" (pw-hs-dashboard lib/dmSafety.js builds it; hs-search sends it as
+  // personal_line). Only a plain sentence is accepted: no link, no em dash, no placeholder.
+  const personalRaw = opts.audience === 'guardian' ? ctx.personalLineGuardian : ctx.personalLine;
+  const personal = typeof personalRaw === 'string' && personalRaw.length <= 160 && /^[A-Z].*[.]$/.test(personalRaw) && !/https?:|www\.|\u2014|[{}<>]/.test(personalRaw) ? personalRaw : '';
   const reasons = [];
   const result = (subject, body) => ({ ok: reasons.length === 0, version: VERSION, subject: reasons.length ? null : subject,
     body: reasons.length ? null : body, reasons, variant, chars: body ? [...body].length : 0 });
-  if (opts.tone !== undefined && !['content', 'basic'].includes(opts.tone)) reasons.push('Invalid DM tone.');
+  if (opts.tone !== undefined && !['content', 'basic', 'nolink'].includes(opts.tone)) reasons.push('Invalid DM tone.');
+  // Link-free first DM (CEO pop-up 2026-12-21, "Approve as written"): no link in the message; the athlete taps the link
+  // in our bio or replies, and the reply gets the personal claim link. First claim DM on Instagram only.
+  const noLink = opts.tone === 'nolink';
+  if (noLink && (channel !== 'dm' || variant !== 'general')) reasons.push('The no-link wording is only for the first claim DM on Instagram.');
   if (!['dm', 'email'].includes(channel) || !['athlete', 'guardian'].includes(audience) || !['general', 'ranked', 'followup'].includes(variant)) reasons.push('Invalid channel, audience or template.');
   if (ctx.eligibilityChecked !== true) reasons.push('Use the existing app contact, identity and consent checks first.');
   if (ctx.suppressionChecked !== true || ctx.suppressed === true) reasons.push('Recipient suppression and opt-out check must pass.');
@@ -135,7 +146,11 @@ function render(ctx = {}, opts = {}) {
       const next = memberLine
         ? `I'll take a personal look and let you know if we can fast-track ${toGuardian ? `${first}'s` : 'your'} PW Verified status and our ${grad === '2028' ? 'Primetime Recruiting' : 'Founding Athlete'} offer.`
         : "I'll take a personal look and let you know the next steps.";
-      body = `${greeting} ${basic ? "I'd like" : `I enjoyed checking out ${toGuardian ? `${first}'s` : 'your'} content and would like`} to invite ${toGuardian ? 'your family' : 'you'} to claim ${playerProfileFree}:
+      body = noLink
+        ? `${greeting}${personal ? ` ${personal}` : ''} We've set up a free${grad ? ` Class of ${grad}` : ''} ${sport} profile for ${toGuardian ? first : 'you'}. Tap the link in our bio to claim it${memberLine ? ` and be considered for PW Verified${NOLINK_PROGRAM[grad] ? ` ${NOLINK_PROGRAM[grad]}` : ''}` : ''}, or reply here and I'll send you the link.
+
+${SIGN}`
+        : `${greeting} ${basic ? "I'd like" : personal ? `${personal} I'd like` : `I enjoyed checking out ${toGuardian ? `${first}'s` : 'your'} content and would like`} to invite ${toGuardian ? 'your family' : 'you'} to claim ${playerProfileFree}:
 ${link}
 
 DM me back once ${toGuardian ? "it's claimed" : "you've claimed it"}. ${next}
