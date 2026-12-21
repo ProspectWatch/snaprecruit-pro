@@ -1059,7 +1059,7 @@ import {render as renderClaimProfile, VERSION as CLAIM_DM_VERSION} from '/js/pw-
       return {text:'The Selected DM could not be built for this athlete.',ok:false,selected:true};
     }
     var first=String(a.name||'').trim().split(/\s+/)[0];
-    var ctx={athleteFirst:first,gradYear:a.grad_year,sport:a.sport,gender:a.gender,athleteId:a.id,eligibilityChecked:true,suppressionChecked:true,profileUnclaimed:a.profile_unclaimed===true};
+    var ctx={athleteFirst:first,gradYear:a.grad_year,sport:a.sport,gender:a.gender,athleteId:a.id,eligibilityChecked:true,suppressionChecked:true,profileUnclaimed:a.profile_unclaimed===true,personalLine:a.personal_line&&a.personal_line.athlete,personalLineGuardian:a.personal_line&&a.personal_line.guardian};
     if(m==='followup'){ctx.priorClaimMessageSent=true;ctx.followupCount=0;ctx.inviteUrl=classInviteLink(a.id)}
     var draft=renderClaimProfile(ctx,{channel:'dm',audience:dmStyle==='guardian'?'guardian':'athlete',variant:m==='followup'?'followup':'general',tone:dmTone});
     return {text:draft.ok?draft.body:draft.reasons.join(' '),ok:draft.ok};
