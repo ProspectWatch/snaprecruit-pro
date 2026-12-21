@@ -28,3 +28,16 @@ test('the claim DM opens with the approved personal line when the profile has on
   const html = (await import('node:fs')).readFileSync(new URL('../pw-enrichment.html', import.meta.url), 'utf8');
   assert.match(html, /personalLine:a\.personal_line&&a\.personal_line\.athlete/);
 });
+
+test('NO LINK first DM (CEO 2026-12-21): no URL, link in bio or reply, class program named', async () => {
+  const m = await import('../js/pw-claim-profile.mjs');
+  const ctx = { athleteFirst: 'Ava', gradYear: 2030, sport: 'volleyball', athleteId: '1d60f01c-7785-4ddc-8493-f3d0021ab83a', eligibilityChecked: true, suppressionChecked: true, profileUnclaimed: true, personalLine: "I saw you're a Class of 2030 setter at Lincoln." };
+  const r = m.render(ctx, { channel: 'dm', variant: 'general', tone: 'nolink' });
+  assert.equal(r.ok, true);
+  assert.equal(r.body, "Hey Ava! It's Stuart from Prospect Watch. I saw you're a Class of 2030 setter at Lincoln. We've set up a free Class of 2030 volleyball profile for you. Tap the link in our bio to claim it and be considered for PW Verified Next, or reply here and I'll send you the link.\n\nStuart Brown\nProspect Watch\nCo-Founder");
+  assert.doesNotMatch(r.body, /https?:|www\./);
+  assert.match(m.render({ ...ctx, gradYear: 2027, personalLine: null }, { channel: 'dm', variant: 'general', tone: 'nolink' }).body, /Class of 2027 volleyball profile for you\. Tap the link in our bio to claim it and be considered for PW Verified Primetime,/);
+  assert.equal(m.render(ctx, { channel: 'dm', variant: 'followup', tone: 'nolink', priorClaimMessageSent: true, followupCount: 0 }).ok, false, 'first DM only');
+  const html = (await import('node:fs')).readFileSync(new URL('../pw-enrichment.html', import.meta.url), 'utf8');
+  assert.match(html, /data-tone="nolink">NO LINK</);
+});
