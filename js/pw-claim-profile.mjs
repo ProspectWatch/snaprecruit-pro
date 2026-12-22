@@ -126,13 +126,15 @@ function render(ctx = {}, opts = {}) {
     const hello = toGuardian ? `Hey ${parent ? `${parent} and ${first}` : `${first}'s family`}` : `Hey ${first}`;
     const who = toGuardian ? `${first}'s` : 'your';
     body = [
-      `${hello}, it's Stuart from Prospect Watch. ${toGuardian ? `${first}'s` : 'Your'} free Class of ${ctx.gradYear} profile is ready to claim, and ${toGuardian ? 'your family has' : "you've"} been invited to ${program}, our program for the Class of ${ctx.gradYear}.`,
+      // CEO 2026-12-21: no "it's Stuart from Prospect Watch" after the first DM (repetitive); the signature still names him.
+      `${hello}! ${toGuardian ? `${first}'s` : 'Your'} free Class of ${ctx.gradYear} profile is ready to claim, and ${toGuardian ? 'your family has' : "you've"} been invited to ${program}, our program for the Class of ${ctx.gradYear}.`,
       `Claim ${who} profile and see what's included in ${who} personal invitation:\n${ctx.inviteUrl}`,
       `When you join, our staff reviews ${toGuardian ? 'the' : 'your'} film, academics and athletic info, and ${who} public profile shows "Reviewed by Prospect Watch."`,
       SIGN,
     ].join('\n\n');
   } else if (variant === 'followup') {
-    const intro = channel === 'dm' ? greeting : `${greeting}\n\nIt's Stephanie from Prospect Watch.`;
+    // CEO 2026-12-21: the follow-up DM drops "It's Stuart from Prospect Watch." (said in the first DM; the signature names him).
+    const intro = channel === 'dm' ? `Hey ${toGuardian ? (parent ? `${parent} and ${first}` : `${first}'s family`) : first}!` : `${greeting}\n\nIt's Stephanie from Prospect Watch.`;
     body = `${intro}\n\nJust following up with the link to claim ${possessive} free Prospect Watch profile:\n${link}\n\nNo purchase is required. ${channel === 'dm' ? 'DM me back' : 'Reply'} if you need help; otherwise, I'll leave it with you and won't send another claim reminder.`;
     if (channel === 'dm') body += `\n\n${SIGN}`;
     else { subject = `The link to claim ${first}'s free Prospect Watch profile`; body += `\n\nStephanie\nProspect Watch\n${CONTACT}`; }

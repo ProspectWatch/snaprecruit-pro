@@ -32,9 +32,20 @@ test('second claim DM is the class offer plus the claim, linking the personal in
   const ctx = { ...base, gradYear: 2030, priorClaimMessageSent: true, followupCount: 0, inviteUrl: link };
   const r = render(ctx, { channel: 'dm', variant: 'followup' });
   assert.ok(r.ok);
-  assert.match(r.body, /^Hey Cecily, it's Stuart from Prospect Watch\. Your free Class of 2030 profile is ready to claim, and you've been invited to Freshman Foundation, our program for the Class of 2030\./);
+  assert.match(r.body, /^Hey Cecily! Your free Class of 2030 profile is ready to claim, and you've been invited to Freshman Foundation, our program for the Class of 2030\./);
   assert.ok(r.body.includes(`personal invitation:\n${link}`));
   assert.doesNotMatch(r.body, /Founding|\$/);
   assert.match(render({ ...ctx, inviteUrl: undefined }, { channel: 'dm', variant: 'followup' }).body, /Just following up/);
   assert.match(html, /ctx\.inviteUrl=classInviteLink\(a\.id\)/);
+});
+
+test('follow-up DMs do not repeat "It\'s Stuart from Prospect Watch" (CEO 2026-12-21); the first DM still does', async () => {
+  const m = await import('../js/pw-claim-profile.mjs');
+  const ctx = { athleteFirst: 'Ava', gradYear: 2030, sport: 'volleyball', athleteId: '1d60f01c-7785-4ddc-8493-f3d0021ab83a', eligibilityChecked: true, suppressionChecked: true, profileUnclaimed: true, priorClaimMessageSent: true, followupCount: 0 };
+  const fu = m.render(ctx, { channel: 'dm', variant: 'followup' }).body;
+  assert.match(fu, /^Hey Ava!\n\nJust following up/);
+  assert.doesNotMatch(fu, /It's Stuart|it's Stuart/);
+  assert.doesNotMatch(m.render({ ...ctx, inviteUrl: 'https://verified.prospect-watch.com/invite?x=1' }, { channel: 'dm', variant: 'followup' }).body, /it's Stuart/i);
+  assert.match(m.render(ctx, { channel: 'dm', variant: 'general' }).body, /^Hey Ava! It's Stuart from Prospect Watch\./);
+  assert.match(fu, /Stuart Brown\nProspect Watch\nCo-Founder$/);
 });
