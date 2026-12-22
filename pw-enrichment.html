@@ -757,6 +757,7 @@ import {render as renderClaimProfile, VERSION as CLAIM_DM_VERSION} from '/js/pw-
   // next page after whatever's currently on screen.
   function loadMoreAthletes(){
     if(loadingMore||!hasMore)return;
+    autoPaused=false;
     loadingMore=true;
     moreBtn.disabled=true;moreBtn.textContent='LOADING…';
     var term=q.value.trim(), sport=sportSel.value, st=stateSel.value, school=schoolInput.value.trim(), missingInfo=missingInfoSel.value, gradYear=gradYearSel.value;
@@ -770,9 +771,22 @@ import {render as renderClaimProfile, VERSION as CLAIM_DM_VERSION} from '/js/pw-
       offset=nextOffset;
       hasMore=!!body.more;
       render(body.data||[],term,sport,true);
+      autoPaused=false;
     }).catch(function(){
+      autoPaused=true;
       moreBtn.textContent='COULDN’T LOAD MORE. TAP TO RETRY';
-    }).then(function(){loadingMore=false;moreBtn.disabled=false});
+    }).then(function(){loadingMore=false;moreBtn.disabled=false;watchMore()});
+  }
+  // Keep loading the next 100 as the end of the list nears the screen (CEO 2026-12-22: "not having to click this
+  // button 30 times"). The button stays as the manual fallback. A failed load pauses this until the next tap, so
+  // a dead connection can't loop.
+  var autoPaused=false, moreObs=null;
+  function watchMore(){
+    if(typeof IntersectionObserver==='undefined')return;
+    if(!moreObs)moreObs=new IntersectionObserver(function(es){
+      if(es[0]&&es[0].isIntersecting&&!autoPaused&&hasMore&&!loadingMore&&!moreBtn.hidden)loadMoreAthletes();
+    },{rootMargin:'0px 0px 1200px 0px'});
+    moreObs.unobserve(moreBtn);moreObs.observe(moreBtn);
   }
   function setState(s){
     stateIdle.hidden=s!=='idle';stateEmpty.hidden=s!=='empty';stateErr.hidden=s!=='err';
@@ -817,6 +831,7 @@ import {render as renderClaimProfile, VERSION as CLAIM_DM_VERSION} from '/js/pw-
     moreBtn.hidden=!hasMore;
     moreBtn.disabled=false;
     moreBtn.textContent='LOAD NEXT 100';
+    autoPaused=false;watchMore();
   }
   function render(rows,term,sport,append){
     if(!append){
