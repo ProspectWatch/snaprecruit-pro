@@ -939,7 +939,7 @@ import {render as renderClaimProfile, VERSION as CLAIM_DM_VERSION} from '/js/pw-
   // Claimed and not a member: the sales DM, the same message and record as the PW Office window 12.
   // Only approved copy (pw-claim-profile.mjs, and the server's sales DM); each to the athlete or the parent.
   var dmStyle='standard';
-  var dmTone='content'; // CONTENT DM = first-outreach wording (default); BASIC drops "I enjoyed checking out your content" (CEO 2026-12-15)
+  var dmTone='nolink'; // NO LINK = first DM with no link (default, CEO 2026-12-22: links fail to send); CONTENT DM = first-outreach wording with the link; BASIC drops "I enjoyed checking out your content" (CEO 2026-12-15)
   function seqOf(a){
     var d=(a&&a.dm_seq)||{};
     var last=d.last||(a&&a.claim_dm&&a.claim_dm.at?{step:1,at:a.claim_dm.at,style:null}:null);
@@ -1062,7 +1062,7 @@ import {render as renderClaimProfile, VERSION as CLAIM_DM_VERSION} from '/js/pw-
     var first=String(a.name||'').trim().split(/\s+/)[0];
     var ctx={athleteFirst:first,gradYear:a.grad_year,sport:a.sport,gender:a.gender,athleteId:a.id,eligibilityChecked:true,suppressionChecked:true,profileUnclaimed:a.profile_unclaimed===true,personalLine:a.personal_line&&a.personal_line.athlete,personalLineGuardian:a.personal_line&&a.personal_line.guardian};
     if(m==='followup'){ctx.priorClaimMessageSent=true;ctx.followupCount=0;ctx.inviteUrl=classInviteLink(a.id)}
-    var draft=renderClaimProfile(ctx,{channel:'dm',audience:dmStyle==='guardian'?'guardian':'athlete',variant:m==='followup'?'followup':'general',tone:dmTone});
+    var draft=renderClaimProfile(ctx,{channel:'dm',audience:dmStyle==='guardian'?'guardian':'athlete',variant:m==='followup'?'followup':'general',tone:m==='followup'?'content':dmTone});
     return {text:draft.ok?draft.body:draft.reasons.join(' '),ok:draft.ok};
   }
   function refreshDm(a){
@@ -1185,7 +1185,7 @@ import {render as renderClaimProfile, VERSION as CLAIM_DM_VERSION} from '/js/pw-
     $('dmHistory').hidden=!priorStages.length;
     $('dmHistory').textContent=priorStages.map(function(entry){return {msg1:'Message 1 sent',replied:'Replied',msg2:'Message 2 sent'}[entry[0]]+': '+String(entry[1]).slice(0,10)}).join(' · ');
     $('dmNoHandle').hidden=!!a.ig_handle;
-    dmStyle='standard';dmTone='content';
+    dmStyle='standard';dmTone='nolink';
     refreshDm(a);loadSales(a);
     $('detailScrim').hidden=false;
     // Every profile opens at its top (photo and name), never where the last one was scrolled to. Set again on the
