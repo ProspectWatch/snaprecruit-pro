@@ -22,8 +22,8 @@ test('basic tone says only that Stuart would like to invite them to claim the pr
 });
 test('the sheet has a Content DM / Basic toggle that feeds the renderer and resets per athlete', () => {
   assert.match(html, /id="dmToneRow"[\s\S]*?data-tone="content">CONTENT DM[\s\S]*?data-tone="basic">BASIC/);
-  assert.match(html, /variant:m==='followup'\?'followup':'general',tone:dmTone/);
-  assert.match(html, /dmStyle='standard';dmTone='content';/);
+  assert.match(html, /variant:m==='followup'\?'followup':'general',tone:m==='followup'\?'content':dmTone/);
+  assert.match(html, /dmStyle='standard';dmTone='nolink';/);
   assert.match(html, /\$\('dmToneRow'\)\.hidden=dm\.selected\|\|dm\.commit\|\|m!=='dm1'/);
 });
 
@@ -48,4 +48,10 @@ test('follow-up DMs do not repeat "It\'s Stuart from Prospect Watch" (CEO 2026-1
   assert.doesNotMatch(m.render({ ...ctx, inviteUrl: 'https://verified.prospect-watch.com/invite?x=1' }, { channel: 'dm', variant: 'followup' }).body, /it's Stuart/i);
   assert.match(m.render(ctx, { channel: 'dm', variant: 'general' }).body, /^Hey Ava! It's Stuart from Prospect Watch\./);
   assert.match(fu, /Stuart Brown\nProspect Watch\nCo-Founder$/);
+});
+
+test('first claim DM opens on NO LINK by default; follow-ups never use it (CEO 2026-12-22)', () => {
+  const html2 = readFileSync(new URL('../pw-enrichment.html', import.meta.url), 'utf8');
+  assert.match(html2, /var dmTone='nolink';/);
+  assert.match(html2, /tone:m==='followup'\?'content':dmTone/);
 });
