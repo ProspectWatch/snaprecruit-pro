@@ -1938,7 +1938,7 @@ import {render as renderClaimProfile, VERSION as CLAIM_DM_VERSION} from '/js/pw-
   // Daily DM pace (pw-hs-dashboard lib/dmSafety.js, CEO 2026-12-21): people DMed today across the team, against the
   // daily limit. Shown on the DM card; at the limit COPY asks first. Advisory: nothing here sends.
   var dmPace=null,dmPaceAt=0;
-  function showPace(){var el=$('dmPace');if(!el)return;if(!dmPace){el.hidden=true;return}el.hidden=false;el.textContent=dmPace.line;el.className='dmHint dmPace '+(dmPace.level||'ok')}
+  function showPace(){var el=$('dmPace');if(!el)return;el.hidden=true/* CEO 2026-12-23: no daily DM count line; the 150 limit still asks to confirm on copy */}
   function takePace(r){if(r&&r.pace&&typeof r.pace.count==='number'){dmPace=r.pace;dmPaceAt=Date.now();showPace()}}
   function loadPace(){if(Date.now()-dmPaceAt<60000){showPace();return}dmPaceAt=Date.now();postJSON(API_OFFER,{kind:'pace'}).then(takePace,function(){})}
   function blockHtml(a){
