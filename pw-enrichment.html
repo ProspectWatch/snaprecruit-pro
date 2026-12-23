@@ -976,11 +976,29 @@ import {render as renderClaimProfile, VERSION as CLAIM_DM_VERSION} from '/js/pw-
   // contact dates so I need a way to sort so I can send"). Ready = the sheet would load a DM that can be copied right now
   // (the same dmFor rules, so the follow-up only once the 3 day wait is over). Sorted by last contact, oldest first.
   function lastContactAt(a){
-    var t=[a&&a.claim_dm&&a.claim_dm.at,a&&a.dm_seq&&a.dm_seq.last&&a.dm_seq.last.at,a&&a.sales_dm_at,a&&a.offer_sent_at].filter(Boolean).map(String).sort();
+    var t=[a&&a.claim_dm&&a.claim_dm.at,a&&a.dm_seq&&a.dm_seq.last&&a.dm_seq.last.at,a&&a.sales_dm_at,a&&a.offer_sent_at,a&&a.class_fu_sent_at,a&&a.class_fu_at].filter(Boolean).map(String).sort();
     return t.length?t[t.length-1]:null;
+  }
+  // The class offer follow-up DM in Ready to send (CEO 2026-12-23, pop-up "7 days"): 7 days after the last offer DM
+  // (the claimed class offer / Selected DM or the sales DM) with no newer DM, no reply on record, not a member, and
+  // the follow-up not sent yet. The sheet still loads the site's copy and re-checks before anything is copied.
+  var CLASS_FU_DAYS=7;
+  function listFu(a){
+    var m=modeOf(a),offers=[];
+    if(m==='selected_done'&&a.claim_dm&&a.claim_dm.at)offers.push(a.claim_dm.at);
+    if((m==='sales'||m==='selected_done')&&a.sales_dm_at)offers.push(a.sales_dm_at);
+    if(!offers.length||!/^volleyball$/i.test(String(a.sport||''))||[2027,2028,2029,2030,2031].indexOf(Number(a.grad_year))<0)return null;
+    if(a.class_fu_sent_at||a.class_fu_at)return null;
+    var offer=Math.max.apply(null,offers.map(function(x){return Date.parse(x)||0})),last=Date.parse(lastContactAt(a)||'')||0;
+    if(last>offer+60000)return null;
+    if(a.contact_hold!==false||memberHeld(a)||(a.dm2&&a.dm2.replied))return null;
+    var dueMs=offer+CLASS_FU_DAYS*86400000;
+    return {due:Date.now()>=dueMs,opensOn:new Date(dueMs).toISOString()};
   }
   function readyInfo(a){
     if(!a||!a.ig_handle||(a.dm_seq&&a.dm_seq.blocked))return {ready:false,next:''};
+    var fu=typeof listFu==='function'?listFu(a):null;
+    if(fu)return fu.due?{ready:true,next:'Class offer follow-up DM'}:{ready:false,next:'Class offer follow-up DM',opensOn:fu.opensOn};
     var m=modeOf(a);
     if(m==='wait')return {ready:false,next:'Follow-up DM',opensOn:seqOf(a).dueOn||null};
     var NEXT={commit:'Commitment DM',selected_claimed:'Class offer DM',sales:'Sales DM',followup:'Follow-up DM',dm1:'Claim DM 1',selected:'Selected DM'};

@@ -64,3 +64,27 @@ test('a class offer DM not yet sent is untouched (no follow-up in its place)', (
   assert.equal(t.modeOf(a), 'selected_claimed');
   assert.match(t.dmFor(a).text, /would like to offer you/);
 });
+
+// CEO 2026-12-23 (pop-up "7 days"): Ready to send lists the follow-up 7 days after the last offer DM with no newer
+// DM, no reply, not a member, and the follow-up not sent yet.
+const buildReady = (selectedDone) => new Function('holdText', 'renderClaimProfile', 'classClaimedDm', `var dmStyle='standard';var dmTone='content';var CLASS_FU_DAYS=7;
+function classInviteLink(){return ''}function shortDay(iso){return iso?String(iso).slice(5,10):''}
+${sel(selectedDone)}function selectedOld(){return false}function oldSelNote(){return ''}
+function selectedClaimedDm(a){return 'Selected claimed DM'}
+${fn('seqOf')}\n${fn('modeOf')}\n${fn('memberHeld')}\n${fn('memberText')}\n${fn('lastContactAt')}\n${fn('listFu')}\n${fn('classFu')}\n${fn('classFuOk')}\n${fn('dmFor')}\n${fn('readyInfo')}\nreturn { readyInfo };`)((r) => 'HOLD ' + (r || []).join(','), render, classClaimedDm);
+
+test('Ready to send: the follow-up 7 days after the offer DM, and only with no newer DM, reply or follow-up', () => {
+  const t = buildReady(true);
+  const day = (n) => new Date(Date.now() - n * 86400000).toISOString();
+  const a = (o) => ({ ...base, selected_applicant: true, claim_dm: { at: day(8), version: 'x.selected-claimed-v7' }, ...o });
+  assert.deepEqual(t.readyInfo(a()), { ready: true, next: 'Class offer follow-up DM' });
+  const early = t.readyInfo(a({ claim_dm: { at: day(5) } }));
+  assert.equal(early.ready, false);
+  assert.equal(early.next, 'Class offer follow-up DM');
+  assert.ok(early.opensOn);
+  assert.equal(t.readyInfo(a({ class_fu_sent_at: day(1) })).next, '');
+  assert.notEqual(t.readyInfo(a({ dm_seq: { last: { at: day(2) } } })).next, 'Class offer follow-up DM');
+  assert.notEqual(t.readyInfo(a({ dm2: { replied: day(3) } })).next, 'Class offer follow-up DM');
+  assert.notEqual(t.readyInfo(a({ offer_refused: true })).ready, true);
+  assert.notEqual(t.readyInfo(a({ grad_year: 2026 })).next, 'Class offer follow-up DM');
+});
