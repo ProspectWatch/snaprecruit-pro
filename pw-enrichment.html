@@ -976,7 +976,7 @@ import {render as renderClaimProfile, VERSION as CLAIM_DM_VERSION} from '/js/pw-
   // contact dates so I need a way to sort so I can send"). Ready = the sheet would load a DM that can be copied right now
   // (the same dmFor rules, so the follow-up only once the 3 day wait is over). Sorted by last contact, oldest first.
   function lastContactAt(a){
-    var t=[a&&a.claim_dm&&a.claim_dm.at,a&&a.dm_seq&&a.dm_seq.last&&a.dm_seq.last.at,a&&a.sales_dm_at,a&&a.offer_sent_at,a&&a.class_fu_sent_at,a&&a.class_fu_at].filter(Boolean).map(String).sort();
+    var t=[a&&a.claim_dm&&a.claim_dm.at,a&&a.dm_seq&&a.dm_seq.last&&a.dm_seq.last.at,a&&a.sales_dm_at,a&&a.offer_sent_at,a&&a.class_fu_sent_at,a&&a.class_fu_at,a&&a.welcome_dm_at].filter(Boolean).map(String).sort();
     return t.length?t[t.length-1]:null;
   }
   // The class offer follow-up DM in Ready to send (CEO 2026-12-23, pop-up "7 days"): 7 days after the last offer DM
@@ -997,6 +997,8 @@ import {render as renderClaimProfile, VERSION as CLAIM_DM_VERSION} from '/js/pw-
   }
   function readyInfo(a){
     if(!a||!a.ig_handle||(a.dm_seq&&a.dm_seq.blocked))return {ready:false,next:''};
+    var rv=typeof listReview==='function'?listReview(a):null;
+    if(rv)return rv.due?{ready:true,next:'Personal review DM'}:{ready:false,next:'Personal review DM',opensOn:rv.opensOn};
     var fu=typeof listFu==='function'?listFu(a):null;
     if(fu)return fu.due?{ready:true,next:'Class offer follow-up DM'}:{ready:false,next:'Class offer follow-up DM',opensOn:fu.opensOn};
     var m=modeOf(a);
@@ -1037,6 +1039,35 @@ import {render as renderClaimProfile, VERSION as CLAIM_DM_VERSION} from '/js/pw-
   }
   // The personal invitation short link (/c/<code>) the class-offer DM 2 sends them to (CEO 2026-12-15).
   function classInviteLink(id){var h=String(id||'').toLowerCase().replace(/-/g,'');return /^[0-9a-f]{32}$/.test(h)?'https://verified.prospect-watch.com/s/'+h.slice(0,10):''}/* /s/ = the class invitation (CEO 2026-12-18); it falls back to the /c/ page for anyone without a class offer */
+  // Personal review flow (CEO 2026-12-23, pw-hs-dashboard lib/personalReviewDm.js, switched on by the site's
+  // PW_PERSONAL_REVIEW setting): the site answers flow 'personal-review' with a stage. welcome = the no-pitch welcome DM
+  // (its own record); review = the personal review with the invitation, 24 hours after the welcome (7 days after an old
+  // offer DM), recorded as the follow-up. The site decides what is due; the sheet shows it and records the send.
+  // Switch off on the site: no flow in the answer, so nothing here changes anything.
+  var REVIEW_WAIT_MS=24*3600*1000;
+  function personalFlowSeen(){try{return localStorage.getItem('pw_personal_flow')==='1'}catch(e){return false}}
+  function personalFlowMark(on){try{if(on)localStorage.setItem('pw_personal_flow','1');else localStorage.removeItem('pw_personal_flow')}catch(e){}}
+  function personalFlow(a){
+    var s=a&&a._sales,m=a?modeOf(a):'';
+    if(!s||s.held||s.error||s.flow!=='personal-review')return null;
+    if(!(m==='sales'||m==='selected_claimed'||m==='selected_done'))return null;
+    var wSent=a.welcome_dm_at||(s.welcome&&s.welcome.sentAt)||null,fSent=a.class_fu_at||(s.review&&s.review.sentAt)||null;
+    if(fSent)return {stage:'done',sentAt:fSent};
+    if(s.stage==='welcome'&&wSent)return {stage:'review_wait',sentAt:wSent,dueAt:new Date(Date.parse(wSent)+REVIEW_WAIT_MS).toISOString()};
+    if(s.stage==='welcome')return {stage:'welcome',message:s.message||'',ready:!!s.message};
+    if(s.stage==='review_wait')return {stage:'review_wait',sentAt:wSent,dueAt:s.review&&s.review.dueAt};
+    if(s.stage==='review')return {stage:'review',message:s.message||'',ready:!!s.message,sentAt:wSent};
+    return {stage:'none'};
+  }
+  function personalOk(a,stage){var f=personalFlow(a);return !!(f&&f.stage===stage&&f.ready&&!memberHeld(a))}
+  // Ready to send for the personal review: 24 hours after the welcome DM on record (hs-search welcome_dm_at), with no
+  // review sent yet, no reply, not a member. The sheet still loads the site's copy and re-checks before anything is copied.
+  function listReview(a){
+    if(!a||!a.welcome_dm_at||a.class_fu_sent_at||a.class_fu_at)return null;
+    if(!/^volleyball$/i.test(String(a.sport||''))||memberHeld(a)||(a.dm2&&a.dm2.replied))return null;
+    var dueMs=(Date.parse(a.welcome_dm_at)||0)+REVIEW_WAIT_MS;
+    return {due:Date.now()>=dueMs,opensOn:new Date(dueMs).toISOString()};
+  }
   // The class offer follow-up DM (CEO 2026-12-23, pop-ups "Approve as written" and "Put both in the Office"): once the
   // offer DM went (the sales DM, or the claimed Selected / class offer DM), the site returns the approved follow-up,
   // ready 3 days later. It has its own "sent" record, read back as followup.sentAt.
@@ -1049,6 +1080,15 @@ import {render as renderClaimProfile, VERSION as CLAIM_DM_VERSION} from '/js/pw-
   }
   function classFuOk(a){var f=classFu(a);return !!(f&&f.ready)}
   function dmFor(a){
+    var pf=typeof personalFlow==='function'?personalFlow(a):null;
+    if(pf){
+      if(memberHeld(a))return {text:memberText(a),ok:false};
+      if(pf.stage==='done')return {text:'The personal review DM was sent'+(shortDay(pf.sentAt)?' on '+shortDay(pf.sentAt):'')+'. No more DMs to this athlete.',ok:false,personal:'done'};
+      if(pf.stage==='review_wait')return {text:'The welcome DM went out'+(shortDay(pf.sentAt)?' on '+shortDay(pf.sentAt):'')+'. The personal review DM is ready '+(shortDay(pf.dueAt)||'24 hours later')+'.',ok:false,personal:'wait'};
+      if(pf.stage==='welcome')return {text:pf.message||'The welcome DM could not be built for this athlete.',ok:pf.ready,personal:'welcome'};
+      if(pf.stage==='review')return {text:pf.message,ok:pf.ready,personal:'review'};
+      return {text:'No DM is ready for this athlete right now.',ok:false,personal:'none'};
+    }
     var fu=typeof classFu==='function'?classFu(a):null;
     if(fu){
       if(fu.sentAt)return {text:'The class offer follow-up DM was sent'+(shortDay(fu.sentAt)?' on '+shortDay(fu.sentAt):'')+'. No more DMs to this athlete.',ok:false,classFollowup:true};
@@ -1063,6 +1103,12 @@ import {render as renderClaimProfile, VERSION as CLAIM_DM_VERSION} from '/js/pw-
     // CEO 2026-12-15: "All dms should follow the new class aware and claim, unclaim copy." A claimed athlete gets the
     // class offer DM the site builds (thanks for claiming, reviewed, offer for her class), not the older Selected copy.
     // The older copy stays only as the fallback when the site has no class offer for her.
+    // Personal review flow on (seen from the site): never fall back to the local class offer pitch while the site's
+    // copy loads or is held; the welcome comes first now.
+    if(m==='selected_claimed'&&typeof personalFlowSeen==='function'&&personalFlowSeen()){
+      if(!a._sales)return {text:'Loading the DM\u2026',ok:false,selected:true,selClaimed:true};
+      return {text:a._sales.held||a._sales.error||'No DM is ready for this athlete right now.',ok:false,selected:true,selClaimed:true};
+    }
     if(m==='selected_claimed'){
       // CEO 2026-12-16 ("All of these that are just claimed don't open the IG dm"): the class offer is a bonus, never a
       // gate. While it loads, or when the site holds it (no offer on sale for her class) or the call fails, the claimed
@@ -1104,7 +1150,7 @@ import {render as renderClaimProfile, VERSION as CLAIM_DM_VERSION} from '/js/pw-
     if(!a||currentAthlete!==a)return;
     var m=modeOf(a),dm=dmFor(a);
     a._selectedDm=!!dm.selected;a._selClaimed=!!dm.selClaimed;a._commitDm=!!dm.commit;if(dm.commit)dmStyle='standard';if(dm.selected)dmStyle='standard';
-    $('dmHead').textContent=dm.classFollowup?'CLASS OFFER FOLLOW-UP DM':(m==='commit'||m==='commit_done')?'COMMITMENT DM':m==='selected_claimed'?(dm.classOffer?'CLASS OFFER DM \u00b7 CLAIMED':'SELECTED DM \u00b7 CLAIMED'):(m==='selected'||m==='selected_done')?'SELECTED DM':m==='sales'?'SALES DM \u00b7 CLAIMED':m==='followup'?'FREE PROFILE CLAIM DM \u00b7 FOLLOW-UP':(dm.selected?'SELECTED DM':'FREE PROFILE CLAIM DM')+(m==='dm1'?' \u00b7 DM 1':'');
+    $('dmHead').textContent=dm.personal==='welcome'?'WELCOME DM \u00b7 CLAIMED':dm.personal?'PERSONAL REVIEW DM':dm.classFollowup?'CLASS OFFER FOLLOW-UP DM':(m==='commit'||m==='commit_done')?'COMMITMENT DM':m==='selected_claimed'?(dm.classOffer?'CLASS OFFER DM \u00b7 CLAIMED':'SELECTED DM \u00b7 CLAIMED'):(m==='selected'||m==='selected_done')?'SELECTED DM':m==='sales'?'SALES DM \u00b7 CLAIMED':m==='followup'?'FREE PROFILE CLAIM DM \u00b7 FOLLOW-UP':(dm.selected?'SELECTED DM':'FREE PROFILE CLAIM DM')+(m==='dm1'?' \u00b7 DM 1':'');
     var line=seqLine(a);$('dmSeqLine').textContent=line;$('dmSeqLine').hidden=!line;
     loadPace();
     $('dmStyleRow').hidden=dm.selected||dm.commit||!(m==='dm1'||m==='followup');
@@ -1118,7 +1164,9 @@ import {render as renderClaimProfile, VERSION as CLAIM_DM_VERSION} from '/js/pw-
   function loadSales(a){
     var lm=a?modeOf(a):'';if(!a||(lm!=='sales'&&lm!=='selected_claimed'&&lm!=='selected_done')||a._sales)return;
     fetch(API_SALES+'?id='+encodeURIComponent(a.id),{headers:headers()}).then(function(res){return res.json().then(function(j){return res.ok?j:{error:j.error||'The sales DM could not be loaded.'}})})
-      .then(function(j){a._sales=j||{error:'The sales DM could not be loaded.'};if(j&&j.sentAt&&!a.sales_dm_at)a.sales_dm_at=j.sentAt;if(currentAthlete===a)refreshDm(a)},
+      .then(function(j){a._sales=j||{error:'The sales DM could not be loaded.'};if(j&&j.sentAt&&!a.sales_dm_at)a.sales_dm_at=j.sentAt;
+        if(j&&j.flow==='personal-review')personalFlowMark(true);else if(j&&j.ok&&!j.held&&j.message)personalFlowMark(false);
+        if(currentAthlete===a)refreshDm(a)},
             function(){a._sales={error:'The sales DM could not be loaded. Try again.'};if(currentAthlete===a)refreshDm(a)});
   }
   $('dmToneRow').addEventListener('click',function(e){
@@ -1916,6 +1964,10 @@ import {render as renderClaimProfile, VERSION as CLAIM_DM_VERSION} from '/js/pw-
     var prior=!rec&&a.offer_sent_at?'<p class="offerNote">Earlier DM marked sent · '+esc(String(a.offer_sent_at).slice(0,10))+'</p>':'';
     var mode=modeOf(a),saving=dmBusy?'SAVING\u2026':null;
     row.innerHTML=(memberHeld(a)?'<p class="offerErr">'+esc(memberText(a))+'</p>'
+      :personalOk(a,'welcome')?'<button class="btn btn-gold" id="dmMarkWelcome" type="button"'+(dmBusy?' disabled':'')+'>'+(saving||'MARK WELCOME DM SENT')+'</button>'
+      :personalOk(a,'review')?'<button class="btn btn-gold" id="dmMarkClassFu" type="button"'+(dmBusy?' disabled':'')+'>'+(saving||'MARK REVIEW DM SENT')+'</button>'
+      :personalFlow(a)&&personalFlow(a).stage==='done'?'<span class="offerDone">'+esc('\u2713 Review DM sent'+(shortDay(personalFlow(a).sentAt)?' \u00b7 '+shortDay(personalFlow(a).sentAt):''))+'</span>'
+      :personalFlow(a)&&personalFlow(a).stage==='review_wait'?'<span class="offerDone">'+esc('\u2713 Welcome DM sent'+(shortDay(personalFlow(a).sentAt)?' \u00b7 '+shortDay(personalFlow(a).sentAt):''))+'</span>'
       :classFuOk(a)?'<button class="btn btn-gold" id="dmMarkClassFu" type="button"'+(dmBusy?' disabled':'')+'>'+(saving||'MARK FOLLOW-UP DM SENT')+'</button>'
       :classFu(a)&&classFu(a).sentAt?'<span class="offerDone">'+esc('\u2713 Follow-up DM sent'+(shortDay(classFu(a).sentAt)?' \u00b7 '+shortDay(classFu(a).sentAt):''))+'</span>'
       :mode==='sales'?(a.sales_dm_at?'<span class="offerDone">'+esc('\u2713 Sales DM sent'+(shortDay(a.sales_dm_at)?' \u00b7 '+shortDay(a.sales_dm_at):''))+'</span>'
@@ -1984,11 +2036,12 @@ import {render as renderClaimProfile, VERSION as CLAIM_DM_VERSION} from '/js/pw-
   function markStep(kind){
     var a=currentAthlete;if(!a||dmBusy)return;
     dmBusy=true;dmErr='';renderOffer();
-    var body=kind==='class_fu'?{id:a.id,kind:'sales_dm',sent:true,followup:true,via:'enrichment'}:kind==='sales_dm'?{id:a.id,kind:'sales_dm',sent:true,via:'enrichment'}:{id:a.id,kind:'dm_sent',sent:true,step:2,style:dmStyle,via:'enrichment'};
+    var body=kind==='welcome'?{id:a.id,kind:'sales_dm',sent:true,welcome:true,via:'enrichment'}:kind==='class_fu'?{id:a.id,kind:'sales_dm',sent:true,followup:true,via:'enrichment'}:kind==='sales_dm'?{id:a.id,kind:'sales_dm',sent:true,via:'enrichment'}:{id:a.id,kind:'dm_sent',sent:true,step:2,style:dmStyle,via:'enrichment'};
     postJSON(API_OFFER,body).then(function(r){
       takePace(r);
       var at=(r&&r.at)||new Date().toISOString();
-      if(kind==='class_fu')a.class_fu_at=at;
+      if(kind==='welcome')a.welcome_dm_at=at;
+      else if(kind==='class_fu')a.class_fu_at=at;
       else if(kind==='sales_dm')a.sales_dm_at=at;
       else a.dm_seq=Object.assign({},a.dm_seq||{},{last:{step:2,at:at,style:dmStyle},due:false,dueOn:null,next:null});
     },function(e){dmErr=e&&e.message==='unauthorized'?'Sign in again to save.':(e&&e.message)||'Could not save. Try again.'})
@@ -1999,6 +2052,7 @@ import {render as renderClaimProfile, VERSION as CLAIM_DM_VERSION} from '/js/pw-
     else if(e.target.closest('#dmMarkFu'))markStep('dm_sent');
     else if(e.target.closest('#dmMarkSales'))markStep('sales_dm');
     else if(e.target.closest('#dmMarkClassFu'))markStep('class_fu');
+    else if(e.target.closest('#dmMarkWelcome'))markStep('welcome');
     else if(e.target.closest('#dmUndo'))setDmSent(false);
     else if(e.target.closest('#dmBlockOpen')){blockOpen=true;renderOffer()}
     else if(e.target.closest('#dmUnblock'))setBlocked(null);
