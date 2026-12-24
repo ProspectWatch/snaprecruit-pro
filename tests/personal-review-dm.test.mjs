@@ -11,7 +11,7 @@ import { classClaimedDm } from '../js/pw-founding-dm.mjs';
 
 const html = readFileSync(new URL('../pw-enrichment.html', import.meta.url), 'utf8');
 const fn = (name) => {
-  const m = new RegExp(`function ${name}\\(a(,stage)?\\)\\{[\\s\\S]*?\\n  \\}`).exec(html);
+  const m = new RegExp(`function ${name}\\([a-z,]*\\)\\{[\\s\\S]*?\\n  \\}`).exec(html) || new RegExp(`function ${name}\\([a-z,]*\\)\\{[^\\n]*\\}`).exec(html);
   assert.ok(m, name);
   return m[0];
 };
@@ -19,7 +19,7 @@ const build = ({ selectedDone = false, seen = false } = {}) => new Function('hol
 function classInviteLink(){return ''}function shortDay(iso){return iso?String(iso).slice(5,10):''}
 function selectedAny(){return ${selectedDone}}function selectedSent(){return ${selectedDone}}function selectedOld(){return false}function oldSelNote(){return ''}
 function selectedClaimedDm(a){return 'Selected claimed DM'}function personalFlowSeen(){return ${seen}}
-${fn('seqOf')}\n${fn('modeOf')}\n${fn('memberHeld')}\n${fn('memberText')}\n${fn('personalFlow')}\n${fn('personalOk')}\n${fn('listReview')}\n${fn('classFu')}\n${fn('classFuOk')}\n${fn('dmFor')}\nreturn { modeOf, dmFor, personalFlow, personalOk, listReview };`)((r) => 'HOLD ' + (r || []).join(','), render, classClaimedDm);
+${fn('seqOf')}\n${fn('modeOf')}\n${fn('memberHeld')}\n${fn('memberText')}\n${fn('dmParts')}\n${fn('bothCopied')}\n${fn('personalFlow')}\n${fn('personalOk')}\n${fn('listReview')}\n${fn('classFu')}\n${fn('classFuOk')}\n${fn('dmFor')}\nreturn { modeOf, dmFor, personalFlow, personalOk, listReview };`)((r) => 'HOLD ' + (r || []).join(','), render, classClaimedDm);
 
 const WELCOME = 'Hey Nola, welcome to Prospect Watch! Your profile is claimed and ready for you.';
 const REVIEW = 'Nola, your profile looks great! You more than doubled your kills this season (165, up from 77).';
@@ -92,5 +92,25 @@ test('Ready to send: the review 24 hours after the welcome on record, never twic
   assert.equal(t.listReview({ ...base, welcome_dm_at: new Date(now - 25 * 3600000).toISOString(), class_fu_sent_at: new Date().toISOString() }), null);
   assert.equal(t.listReview({ ...base }), null);
   assert.match(html, /kind==='welcome'\?\{id:a\.id,kind:'sales_dm',sent:true,welcome:true,via:'enrichment'\}/);
-  assert.match(html, /MARK WELCOME DM SENT/);
+  assert.match(html, /I SENT IT \\u00b7 WELCOME DM/);
+});
+
+test('two parts (CEO 2026-12-24): the welcome and the review carry both parts; one I sent it, after both are copied', () => {
+  const t = build();
+  const P = ['Part one text.', 'Part two text with the link.'];
+  const w = t.dmFor({ ...base, _sales: { ok: true, flow: 'personal-review', stage: 'welcome', message: P.join('\n\n'), parts: P, welcome: { sentAt: null } } });
+  assert.deepEqual(w.parts, P);
+  assert.equal(w.text, P.join('\n\n'));
+  const r = t.dmFor({ ...base, _sales: { ok: true, flow: 'personal-review', stage: 'review', message: P.join('\n\n'), parts: P, review: { sentAt: null, due: true } } });
+  assert.deepEqual(r.parts, P);
+  // A bad parts value from the site falls back to the single message.
+  const bad = t.dmFor({ ...base, _sales: { ok: true, flow: 'personal-review', stage: 'review', message: 'One.', parts: ['only one'], review: { due: true } } });
+  assert.equal(bad.parts, null);
+  assert.match(html, /<p class="dmHint dmPartLabel" id="dmPart1Label" hidden>Part 1<\/p>/);
+  assert.match(html, /<p class="dmHint dmPartLabel" id="dmPart2Label">Part 2<\/p>/);
+  assert.match(html, /id="dmCopy2" type="button" disabled>COPY PART 2</);
+  assert.match(html, /COPY PART 1 \+ OPEN DM/);
+  assert.match(html, /function dmCopyText\(a\)\{var d=dmFor\(a\);return d\.parts&&d\.ok\?d\.parts\[0\]:d\.text\}/);
+  assert.match(html, /return \{held:false,text:dmCopyText\(a\)\};/);
+  assert.match(html, /dmBusy\|\|\(dmFor\(a\)\.parts&&!bothCopied\(a\)\)\?' disabled'/);
 });
