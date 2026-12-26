@@ -142,22 +142,7 @@ function render(ctx = {}, opts = {}) {
     const playerProfile = `${possessive}${grad ? ` Class of ${grad}` : ''} ${channel === 'dm' ? sport : 'volleyball'} profile`;
     const playerProfileFree = `${possessive} free Prospect Watch${grad ? ` Class of ${grad}` : ''} ${sport} profile`;
     if (channel === 'dm') {
-      // CEO 2026-12-13 hybrid claim DM: short, personal, one link. The PW Verified and Founding Athlete line is only
-      // for women's volleyball (the Founding offer is volleyball-only); every other sport gets a plain next step.
-      // CEO 2026-12-13 (pop-up), brought to this app 2026-12-15: the Class of 2028 names its program, Primetime Recruiting.
-      const next = memberLine
-        ? `I'll take a personal look and let you know if we can fast-track ${toGuardian ? `${first}'s` : 'your'} PW Verified status and our ${grad === '2028' ? 'Primetime Recruiting' : 'Founding Athlete'} offer.`
-        : "I'll take a personal look and let you know the next steps.";
-      body = noLink
-        ? `${greeting}${personal ? ` ${personal}` : ''} We've set up a free${grad ? ` Class of ${grad}` : ''} ${sport} profile for ${toGuardian ? first : 'you'}. Tap the link in our bio to claim it${memberLine ? ` and be considered for PW Verified${NOLINK_PROGRAM[grad] ? ` ${NOLINK_PROGRAM[grad]}` : ''}` : ''}, or reply here and I'll send you the link.
-
-${SIGN}`
-        : `${greeting} ${basic ? "I'd like" : personal ? `${personal} I'd like` : `I enjoyed checking out ${toGuardian ? `${first}'s` : 'your'} content and would like`} to invite ${toGuardian ? 'your family' : 'you'} to claim ${playerProfileFree}:
-${link}
-
-DM me back once ${toGuardian ? "it's claimed" : "you've claimed it"}. ${next}
-
-${SIGN}`;
+      body = `${greeting}${personal ? ` ${personal}` : ''} ${toGuardian ? `${first}'s` : 'Your'} ${sport} profile is ready to claim. It's free, and you can add highlights and season stats whenever you're ready.\n\nUse the link in our bio to claim it, or reply here and I'll send you the personal link.`;
     } else {
       subject = toGuardian ? `${first}'s Prospect Watch volleyball profile is ready` : `${first}, your Prospect Watch volleyball profile is ready`;
       // CEO final email correction, 2026-11-18. Free profile and paid
