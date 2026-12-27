@@ -12,7 +12,9 @@ test('Can\'t DM offers the stop list reasons', () => {
 test('the DM card shows today\'s pace and asks before copying at the limit', () => {
   assert.match(html, /id="dmPace"/);
   assert.match(html, /postJSON\(API_OFFER,\{kind:'pace'\}\)/);
-  assert.match(html, /dmPace\.level==='over'&&!window\.confirm\('Daily DM limit reached/);
+  assert.match(html, /dmPace\.level==='over'&&!paceOkToday\(\)\)\{if\(!window\.confirm\('Daily DM limit reached/);
+  assert.match(html, /return;paceOkSet\(\)\}/);
+  assert.match(html, /localStorage\.getItem\('pw_dm_pace_ok'\)===paceDay\(\)/);
   assert.ok((html.match(/takePace\(r\)/g) || []).length >= 3, 'every send record refreshes the pace');
 });
 
