@@ -216,10 +216,11 @@
         <button class="photoToggle" id="photoToggle" type="button" aria-pressed="false"><span class="dot"></span>HAS PHOTO ONLY</button>
         <button class="photoToggle" id="igToggle" type="button" aria-pressed="false"><span class="dot"></span>HAS IG ONLY</button>
         <button class="photoToggle" id="snapToggle" type="button" aria-pressed="false"><span class="dot"></span>HAS SNAP</button>
+        <button class="photoToggle" id="noSnapToggle" type="button" aria-pressed="false"><span class="dot"></span>NO SNAP</button>
       </div>
       <div class="segRow" id="memberFilterRow" role="group" aria-label="Filter by Prospect Watch membership">
-        <button class="segBtn on" type="button" data-v="non">NON-MEMBERS ONLY</button>
-        <button class="segBtn" type="button" data-v="">ALL</button>
+        <button class="segBtn" type="button" data-v="non">NON-MEMBERS ONLY</button>
+        <button class="segBtn on" type="button" data-v="">ALL</button>
       </div>
       <div class="segRow" id="searchedRow" role="group" aria-label="Filter by search status">
         <button class="segBtn on" type="button" data-v="">ALL</button>
@@ -320,13 +321,13 @@ import {buildSuggestions} from '/js/snaprecruit-core.mjs';
   var viewUnlock=$('view-unlock'), viewSearch=$('view-search');
   var q=$('q'), qClear=$('qClear'), sportSel=$('sport'), loadBar=$('loadBar');
   var conferenceSel=$('conference'), divisionSel=$('division'), schoolSel=$('school'), positionSel=$('position'), gradYearSel=$('gradYear'), missingInfoSel=$('missingInfo');
-  var photoToggle=$('photoToggle'), igToggle=$('igToggle'), snapToggle=$('snapToggle'), moreBtn=$('moreBtn'), searchedRow=$('searchedRow');
+  var photoToggle=$('photoToggle'), igToggle=$('igToggle'), snapToggle=$('snapToggle'), noSnapToggle=$('noSnapToggle'), moreBtn=$('moreBtn'), searchedRow=$('searchedRow');
   var list=$('list'), resMeta=$('resMeta'), resLabel=$('resLabel'), resCount=$('resCount');
   var sportNote=$('sportNote');
   var stateIdle=$('stateIdle'), stateEmpty=$('stateEmpty'), stateErr=$('stateErr');
   // Prospect Watch members (CEO 2026-11-16): 'non' (default) keeps only
   // non-members; MainStage asks pw-hs-dashboard (lib/pwMemberStatus.ts there).
-  var hasPhotoOn=false, hasIgOn=false, hasSnapOn=false, searchedFilter='', memberFilter='non';
+  var hasPhotoOn=false, hasIgOn=false, hasSnapOn=false, noSnapOn=false, searchedFilter='', memberFilter='';
   // "Load next 100" state — only ever populated in browse mode: the API
   // only returns `more` there (search mode is a relevance-ranked top-N list,
   // not a stable sort a page offset could walk through), so `hasMore` stays
@@ -517,6 +518,7 @@ import {buildSuggestions} from '/js/snaprecruit-core.mjs';
       +(hasPhoto?'&has_photo=1':'')
       +(hasIgOn?'&has_instagram=1':'')
       +(hasSnapOn?'&has_snapchat=1':'')
+      +(noSnapOn?'&no_snapchat=1':'')
       +(searchedFilter?'&searched='+searchedFilter:'')
       +(memberFilter?'&members='+memberFilter:'')
       +(missingInfo?'&missing='+encodeURIComponent(missingInfo):'')
@@ -534,7 +536,7 @@ import {buildSuggestions} from '/js/snaprecruit-core.mjs';
     positionSel.classList.toggle('filtering',!!position);
     gradYearSel.classList.toggle('filtering',!!gradYear);
     missingInfoSel.classList.toggle('filtering',!!missingInfo);
-    var key=term+' '+sport+' '+division+' '+conference+' '+school+' '+position+' '+gradYear+' '+hasPhotoOn+' '+hasIgOn+' '+hasSnapOn+' '+searchedFilter+' '+memberFilter+' '+missingInfo;
+    var key=term+' '+sport+' '+division+' '+conference+' '+school+' '+position+' '+gradYear+' '+hasPhotoOn+' '+hasIgOn+' '+hasSnapOn+' '+noSnapOn+' '+searchedFilter+' '+memberFilter+' '+missingInfo;
     if(key===lastKey)return;
     lastKey=key;
     offset=0;hasMore=false;
@@ -1142,8 +1144,17 @@ import {buildSuggestions} from '/js/snaprecruit-core.mjs';
   // (MainStage-media /api/admin/athletes?has_snapchat=1) and combines with every other filter.
   snapToggle.addEventListener('click',function(){
     hasSnapOn=!hasSnapOn;
+    if(hasSnapOn&&noSnapOn){noSnapOn=false;noSnapToggle.classList.remove('on');noSnapToggle.setAttribute('aria-pressed','false')}
     this.classList.toggle('on',hasSnapOn);
     this.setAttribute('aria-pressed',String(hasSnapOn));
+    clearTimeout(debounceT);runSearch();
+  });
+  // NO SNAP (CEO 2026-12-31): athletes with no Snapchat on record, the opposite of HAS SNAP. Server filter (no_snapchat=1).
+  noSnapToggle.addEventListener('click',function(){
+    noSnapOn=!noSnapOn;
+    if(noSnapOn&&hasSnapOn){hasSnapOn=false;snapToggle.classList.remove('on');snapToggle.setAttribute('aria-pressed','false')}
+    this.classList.toggle('on',noSnapOn);
+    this.setAttribute('aria-pressed',String(noSnapOn));
     clearTimeout(debounceT);runSearch();
   });
   moreBtn.addEventListener('click',loadMoreAthletes);

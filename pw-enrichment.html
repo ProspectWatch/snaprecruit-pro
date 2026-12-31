@@ -289,6 +289,7 @@ html.sheetOpen body{position:fixed;left:0;right:0;width:100%}
         <button class="fwToggle" id="photoToggle" type="button" aria-pressed="false"><span class="dot"></span>HAS PHOTO</button>
         <button class="fwToggle" id="igToggle" type="button" aria-pressed="false"><span class="dot"></span>HAS IG</button>
         <button class="fwToggle" id="snapToggle" type="button" aria-pressed="false"><span class="dot"></span>HAS SNAP</button>
+        <button class="fwToggle" id="noSnapToggle" type="button" aria-pressed="false"><span class="dot"></span>NO SNAP</button>
         <button class="fwToggle" id="committedToggle" type="button" aria-pressed="false"><span class="dot"></span>COMMITTED</button>
       </div>
       <div class="toggleRow" style="grid-template-columns:1fr">
@@ -300,8 +301,8 @@ html.sheetOpen body{position:fixed;left:0;right:0;width:100%}
         <button class="segBtn" type="button" data-v="yes">SEARCHED</button>
       </div>
       <div class="segRow" id="memberFilterRow" role="group" aria-label="Filter by membership">
-        <button class="segBtn on" type="button" data-v="non">NON-MEMBERS ONLY</button>
-        <button class="segBtn" type="button" data-v="">ALL</button>
+        <button class="segBtn" type="button" data-v="non">NON-MEMBERS ONLY</button>
+        <button class="segBtn on" type="button" data-v="">ALL</button>
         <button class="segBtn" type="button" data-v="only">MEMBERS</button>
       </div>
       <div class="segRow" id="claimedFilterRow" role="group" aria-label="Filter by claimed">
@@ -517,9 +518,9 @@ import {render as renderClaimProfile, VERSION as CLAIM_DM_VERSION} from '/js/pw-
   var list=$('list'), resMeta=$('resMeta'), resLabel=$('resLabel'), resCount=$('resCount');
   var stateIdle=$('stateIdle'), stateEmpty=$('stateEmpty'), stateErr=$('stateErr');
   var stateSel=$('state'), schoolInput=$('school'), missingInfoSel=$('missingInfo'), gradYearSel=$('gradYear'), fwToggle=$('fwToggle'), searchedRow=$('searchedRow');
-  var photoToggle=$('photoToggle'), igToggle=$('igToggle'), snapToggle=$('snapToggle'), committedToggle=$('committedToggle'), moreBtn=$('moreBtn');
+  var photoToggle=$('photoToggle'), igToggle=$('igToggle'), snapToggle=$('snapToggle'), noSnapToggle=$('noSnapToggle'), committedToggle=$('committedToggle'), moreBtn=$('moreBtn');
   var uncommittedSortToggle=$('uncommittedSortToggle');
-  var readyOn=false, offerFilter='', memberFilter='non', claimedFilter='', fwOn=false, searchedFilter='', hasPhotoOn=false, hasIgOn=false, hasSnapOn=false, hasCommittedOn=false, uncommittedSortOn=false;
+  var readyOn=false, offerFilter='', memberFilter='', claimedFilter='', fwOn=false, searchedFilter='', hasPhotoOn=false, hasIgOn=false, hasSnapOn=false, noSnapOn=false, hasCommittedOn=false, uncommittedSortOn=false;
   // "Load next 100" state; every request here (name term or not) is one
   // paginated PostgREST query, so pagination applies uniformly, unlike
   // Athlete Search where it's browse-mode only.
@@ -701,6 +702,7 @@ import {render as renderClaimProfile, VERSION as CLAIM_DM_VERSION} from '/js/pw-
       +(hasPhoto?'&has_photo=1':'')
       +(hasIgOn?'&has_instagram=1':'')
       +(hasSnapOn?'&has_snapchat=1':'')
+      +(noSnapOn?'&no_snapchat=1':'')
       +(hasCommittedOn?'&has_committed=1':'')
       +(uncommittedSortOn?'&sort=uncommitted':'')
       +(searchedFilter?'&searched='+searchedFilter:'')
@@ -722,12 +724,12 @@ import {render as renderClaimProfile, VERSION as CLAIM_DM_VERSION} from '/js/pw-
     schoolInput.classList.toggle('filtering',!!school);
     missingInfoSel.classList.toggle('filtering',!!missingInfo);
     gradYearSel.classList.toggle('filtering',!!gradYear);
-    var key=term+' '+sport+' '+st+' '+school+' '+missingInfo+' '+gradYear+' '+fwOn+' '+hasPhotoOn+' '+hasIgOn+' '+hasSnapOn+' '+hasCommittedOn+' '+uncommittedSortOn+' '+searchedFilter+' '+offerFilter+' '+memberFilter+' '+claimedFilter;
+    var key=term+' '+sport+' '+st+' '+school+' '+missingInfo+' '+gradYear+' '+fwOn+' '+hasPhotoOn+' '+hasIgOn+' '+hasSnapOn+' '+noSnapOn+' '+hasCommittedOn+' '+uncommittedSortOn+' '+searchedFilter+' '+offerFilter+' '+memberFilter+' '+claimedFilter;
     if(key===lastKey)return;
     lastKey=key;
     offset=0;hasMore=false;
     if(inflight)inflight.abort();
-    if(term.length<2&&!sport&&!st&&!school&&!missingInfo&&!gradYear&&!fwOn&&!hasPhotoOn&&!hasIgOn&&!hasSnapOn&&!hasCommittedOn&&!uncommittedSortOn&&!searchedFilter&&!offerFilter&&!claimedFilter&&memberFilter!=='only'){setState('idle');return}
+    if(term.length<2&&!sport&&!st&&!school&&!missingInfo&&!gradYear&&!fwOn&&!hasPhotoOn&&!hasIgOn&&!hasSnapOn&&!noSnapOn&&!hasCommittedOn&&!uncommittedSortOn&&!searchedFilter&&!offerFilter&&!claimedFilter&&memberFilter!=='only'){setState('idle');return}
     var ctl=new AbortController();inflight=ctl;
     // A generation counter, not just AbortController: abort() only cancels a
     // fetch that's still pending; it has no effect once the response has
@@ -1912,8 +1914,17 @@ import {render as renderClaimProfile, VERSION as CLAIM_DM_VERSION} from '/js/pw-
   // combined with every other filter. The API only honors it for the staff API key, like the Snapchat handle itself.
   snapToggle.addEventListener('click',function(){
     hasSnapOn=!hasSnapOn;
+    if(hasSnapOn&&noSnapOn){noSnapOn=false;noSnapToggle.classList.remove('on');noSnapToggle.setAttribute('aria-pressed','false')}
     this.classList.toggle('on',hasSnapOn);
     this.setAttribute('aria-pressed',String(hasSnapOn));
+    clearTimeout(debounceT);runSearch();
+  });
+  // NO SNAP (CEO 2026-12-31): athletes with no Snapchat on record, the opposite of HAS SNAP. Server filter (no_snapchat=1).
+  noSnapToggle.addEventListener('click',function(){
+    noSnapOn=!noSnapOn;
+    if(noSnapOn&&hasSnapOn){hasSnapOn=false;snapToggle.classList.remove('on');snapToggle.setAttribute('aria-pressed','false')}
+    this.classList.toggle('on',noSnapOn);
+    this.setAttribute('aria-pressed',String(noSnapOn));
     clearTimeout(debounceT);runSearch();
   });
   committedToggle.addEventListener('click',function(){
