@@ -29,3 +29,14 @@ test('Netlify proxies the new route to MainStage-media', () => {
 test('no em dash in the new code', () => {
   assert.equal((html.match(/—/g) || []).length, (fs.readFileSync(new URL('../athletes.html', import.meta.url), 'utf8').match(/—/g) || []).length);
 });
+
+test('Find Snap prompts for the handle on return and saves it through the socials route', () => {
+  assert.match(html, /if\(qk==='snap-add'\)\{findSocial\('snapchat:\/\/',snapSearchName\(name\)\);askSnapHandle\(a\);return\}/);
+  assert.match(html, /placeholder="Paste Snap handle"/);
+  assert.match(html, /postSocials\(a,\{snapchat:h\}\)\.then\(function\(\)\{applySaved\(a,'snapchat',h\)/);
+  assert.match(html, /\.snapAsk input\{[^}]*font-size:16px/);
+  const fn = new Function(html.match(/function cleanSnapHandle\(v\)\{[\s\S]*?\n  \}/)[0] + '; return cleanSnapHandle;')();
+  assert.equal(fn(' @Ava.Lee '), 'Ava.Lee');
+  assert.equal(fn('https://www.snapchat.com/add/ava_lee?share=1'), 'ava_lee');
+  assert.equal(fn('not a handle!'), '');
+});
