@@ -79,6 +79,9 @@
 .qbtn span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .qbtn.snap{border-color:var(--ms-gold);color:var(--ms-gold-bright)}
 .qbtn.off{color:var(--ms-text);border-style:dashed;border-color:var(--ms-border)}
+.qbtn.snap.added{border-style:solid;border-color:var(--ms-border);color:var(--ms-text-dim,#9a9a9a)}
+.qbtn.mark{flex:0 0 auto;padding:0 14px;border-color:var(--ms-gold);color:var(--ms-gold-bright)}
+.qbtn.mark.on{border-color:var(--ms-border);color:var(--ms-text-dim,#9a9a9a);font-weight:500}
 .qbtn:active{background:var(--ms-surface)}
 .acard{display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:var(--ms-surface);border:1px solid var(--ms-border);border-left:3px solid var(--ms-gold-deep);border-radius:14px;padding:13px 16px;margin-bottom:9px;transition:background 120ms}
 .acard:active{background:var(--ms-surface-2)}
@@ -301,7 +304,7 @@
 import {buildSuggestions} from '/js/snaprecruit-core.mjs';
 (function(){
   var KEY='ms-admin-password';
-  var API_ATHLETES='/api/athletes', API_SPORTS='/api/sports', API_SOCIALS='/api/athlete-socials', API_FILTERS='/api/athlete-filters', API_PHOTO='/api/athlete-photo', API_READ_PROFILE='/api/read-profile', API_CONTACT_EMAIL='/api/athlete-contact-email';
+  var API_ATHLETES='/api/athletes', API_SPORTS='/api/sports', API_SOCIALS='/api/athlete-socials', API_FILTERS='/api/athlete-filters', API_PHOTO='/api/athlete-photo', API_READ_PROFILE='/api/read-profile', API_CONTACT_EMAIL='/api/athlete-contact-email', API_SNAP_ADDED='/api/athlete-snap-added';
   var pwStored=null;
   try{pwStored=localStorage.getItem(KEY)}catch(e){}
 
@@ -660,6 +663,7 @@ import {buildSuggestions} from '/js/snaprecruit-core.mjs';
       var pill;
       if(a.pw_member_tag&&a.pw_member_status!=='none')pill='<span class="apill">'+esc(a.pw_member_tag)+'</span>';
       else if(ig)pill='<span class="apill done">✓ @'+esc(ig)+'</span>';
+      else if(snap&&a.snap_added)pill='<span class="apill done mut">✓ Snap added</span>';
       else if(snap)pill='<span class="apill done">✓ snap:'+esc(snap)+'</span>';
       else{
         var searchedBits=[];
@@ -809,12 +813,23 @@ import {buildSuggestions} from '/js/snaprecruit-core.mjs';
   var IG_ICON='<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="4" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="17.5" cy="6.5" r="1.3" fill="currentColor"/></svg>';
   var SNAP_ICON='<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M12 2.5c3.1 0 5.4 2.4 5.4 5.6v2.6c.6.2 1.3-.1 1.8.4.4.5-.2 1.1-1.6 1.6.3 1.5 1.7 3.3 3.6 3.8-.3.9-1.8 1.1-2.6 1.3-.2.5-.1 1.2-.6 1.3-.8.1-1.8-.4-3 .3-1 .7-1.6 1.6-3 1.6s-2-.9-3-1.6c-1.2-.7-2.2-.2-3-.3-.5-.1-.4-.8-.6-1.3-.8-.2-2.3-.4-2.6-1.3 1.9-.5 3.3-2.3 3.6-3.8-1.4-.5-2-1.1-1.6-1.6.5-.5 1.2-.2 1.8-.4V8.1c0-3.2 2.3-5.6 5.4-5.6z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>';
   function snapSearchName(name){return String(name||'').replace(/\s+/g,'')}
+  // "Snapchat added to our account" (CEO 2026-12-31): Mark added records that staff added her on the program's Snapchat, so the
+  // list stops offering her again. Tied to the handle on file; Undo removes it. Writes one note, never the athlete.
+  function markSnapAdded(a,on,btn){
+    btn.disabled=true;
+    fetch(API_SNAP_ADDED,{method:'POST',headers:Object.assign({'Content-Type':'application/json'},headers()),body:JSON.stringify({athlete_id:a.id,undo:!on})})
+      .then(function(res){return res.json().catch(function(){return {}}).then(function(b){if(!res.ok)throw new Error(b.error||('HTTP '+res.status));return b})})
+      .then(function(r){a.snap_added=r.snap_added||null;rerenderList()})
+      .catch(function(e){btn.disabled=false;alert((e&&e.message)||'Could not save. Try again.')});
+  }
   function quickActions(a,i){
     var ig=socialHandle(a,'instagram'), snap=socialHandle(a,'snapchat');
     var b='<div class="aquick" data-i="'+i+'">';
     b+=ig?'<button type="button" class="qbtn ig" data-q="ig" aria-label="Open Instagram @'+esc(ig)+'">'+IG_ICON+'<span>@'+esc(ig)+'</span></button>'
          :'<button type="button" class="qbtn ig off" data-q="ig-add" aria-label="Find Instagram: copies the name and opens Instagram search">'+IG_ICON+'<span>Find IG</span></button>';
-    b+=snap?'<button type="button" class="qbtn snap" data-q="snap" aria-label="Open Snapchat '+esc(snap)+'">'+SNAP_ICON+'<span>'+esc(snap)+'</span></button>'
+    var added=!!(snap&&a.snap_added);
+    b+=snap?'<button type="button" class="qbtn snap'+(added?' added':'')+'" data-q="snap" aria-label="Open Snapchat '+esc(snap)+(added?', already added to our Snapchat':'')+'">'+(added?'<span aria-hidden="true">\u2713</span>':SNAP_ICON)+'<span>'+esc(snap)+'</span></button>'
+           +'<button type="button" class="qbtn mark'+(added?' on':'')+'" data-q="snap-mark" aria-pressed="'+(added?'true':'false')+'" aria-label="'+(added?'Undo: not added to our Snapchat':'Mark added to our Snapchat')+'"><span>'+(added?'Undo':'Mark added')+'</span></button>'
            :'<button type="button" class="qbtn snap off" data-q="snap-add" aria-label="Find Snapchat: copies the name and opens Snapchat">'+SNAP_ICON+'<span>Find Snap</span></button>';
     return b+'</div>';
   }
@@ -830,7 +845,8 @@ import {buildSuggestions} from '/js/snaprecruit-core.mjs';
     if(qk==='ig'){openLink('https://www.instagram.com/'+encodeURIComponent(socialHandle(a,'instagram'))+'/');return}
     if(qk==='snap'){var h=socialHandle(a,'snapchat');copyText(h);openLink('https://www.snapchat.com/add/'+encodeURIComponent(h));return}
     if(qk==='ig-add'){findSocial('https://www.instagram.com/explore/search/keyword/?q='+encodeURIComponent(name),name);return}
-    if(qk==='snap-add'){findSocial('snapchat://',snapSearchName(name))}
+    if(qk==='snap-add'){findSocial('snapchat://',snapSearchName(name));return}
+    if(qk==='snap-mark'){markSnapAdded(a,!a.snap_added,btn)}
   }
   list.addEventListener('click',function(e){
     var qb=e.target.closest('.qbtn');
