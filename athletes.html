@@ -80,6 +80,14 @@
 .qbtn.snap{border-color:var(--ms-gold);color:var(--ms-gold-bright)}
 .qbtn.off{color:var(--ms-text);border-style:dashed;border-color:var(--ms-border)}
 .qbtn.snap.added{border-style:solid;border-color:var(--ms-border);color:var(--ms-text-dim,#9a9a9a)}
+.snapAsk{position:fixed;left:0;right:0;bottom:0;z-index:60;padding:14px 16px calc(14px + env(safe-area-inset-bottom));background:var(--ms-surface);border-top:1px solid var(--ms-gold);box-shadow:0 -8px 30px rgba(0,0,0,.5)}
+.snapAsk[hidden]{display:none}
+.snapAsk .sat{font-size:13px;font-weight:700;margin:0 0 8px}
+.snapAsk .sar{display:flex;gap:8px}
+.snapAsk input{flex:1 1 auto;min-width:0;height:44px;font-size:16px;padding:0 12px;border-radius:10px;border:1px solid var(--ms-border);background:var(--ms-surface-2);color:var(--ms-text)}
+.snapAsk button{height:44px;padding:0 16px;border-radius:10px;border:1px solid var(--ms-gold);background:transparent;color:var(--ms-gold-bright);font-weight:700}
+.snapAsk .sax{border-color:var(--ms-border);color:var(--ms-text-dim,#9a9a9a)}
+.snapAsk .sae{color:var(--ms-danger,#e5484d);font-size:12px;margin:6px 0 0}
 .qbtn.mark{flex:0 0 auto;padding:0 14px;border-color:var(--ms-gold);color:var(--ms-gold-bright)}
 .qbtn.mark.on{border-color:var(--ms-border);color:var(--ms-text-dim,#9a9a9a);font-weight:500}
 .qbtn:active{background:var(--ms-surface)}
@@ -845,7 +853,7 @@ import {buildSuggestions} from '/js/snaprecruit-core.mjs';
     if(qk==='ig'){openLink('https://www.instagram.com/'+encodeURIComponent(socialHandle(a,'instagram'))+'/');return}
     if(qk==='snap'){var h=socialHandle(a,'snapchat');copyText(h);openLink('https://www.snapchat.com/add/'+encodeURIComponent(h));return}
     if(qk==='ig-add'){findSocial('https://www.instagram.com/explore/search/keyword/?q='+encodeURIComponent(name),name);return}
-    if(qk==='snap-add'){findSocial('snapchat://',snapSearchName(name));return}
+    if(qk==='snap-add'){findSocial('snapchat://',snapSearchName(name));askSnapHandle(a);return}
     if(qk==='snap-mark'){markSnapAdded(a,!a.snap_added,btn)}
   }
   list.addEventListener('click',function(e){
@@ -975,6 +983,50 @@ import {buildSuggestions} from '/js/snaprecruit-core.mjs';
     $('dConfirm').hidden=true;
     pendingTry=null;
   });
+
+  /* ---------- paste the Snap handle after Find Snap (CEO 2026-12-31) ---------- */
+  // Find Snap copies the name and opens Snapchat; when she comes back to this page a box asks for the handle she found
+  // and saves it on the athlete. Falls back to showing after 2.5 s if the page never left (Snapchat did not open).
+  var snapAsk=null, snapAskFor=null, snapAskTimer=null;
+  function snapAskBox(){
+    if(snapAsk)return snapAsk;
+    snapAsk=document.createElement('div');snapAsk.className='snapAsk';snapAsk.hidden=true;
+    snapAsk.innerHTML='<p class="sat" id="saT"></p><div class="sar"><input id="saIn" type="text" inputmode="text" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="Paste Snap handle" aria-label="Snapchat handle"><button type="button" id="saGo">Save</button><button type="button" class="sax" id="saX" aria-label="Close">Skip</button></div><p class="sae" id="saE" hidden></p>';
+    document.body.appendChild(snapAsk);
+    $('saX').addEventListener('click',closeSnapAsk);
+    $('saGo').addEventListener('click',saveSnapAsk);
+    $('saIn').addEventListener('keydown',function(e){if(e.key==='Enter')saveSnapAsk()});
+    return snapAsk;
+  }
+  function closeSnapAsk(){if(snapAsk)snapAsk.hidden=true;snapAskFor=null;clearTimeout(snapAskTimer)}
+  function showSnapAsk(){
+    if(!snapAskFor)return;
+    snapAskBox();$('saT').textContent='Paste the Snapchat handle for '+(snapAskFor.display_name||'this athlete');
+    $('saE').hidden=true;snapAsk.hidden=false;$('saIn').focus();
+    clearTimeout(snapAskTimer);
+  }
+  function askSnapHandle(a){
+    snapAskFor=a;clearTimeout(snapAskTimer);
+    var left=false;
+    var onHide=function(){if(document.hidden)left=true};
+    document.addEventListener('visibilitychange',onHide,{once:false});
+    var onShow=function(){if(!document.hidden&&left){document.removeEventListener('visibilitychange',onShow);document.removeEventListener('visibilitychange',onHide);showSnapAsk()}};
+    document.addEventListener('visibilitychange',onShow);
+    snapAskTimer=setTimeout(function(){if(!left){document.removeEventListener('visibilitychange',onShow);document.removeEventListener('visibilitychange',onHide);showSnapAsk()}},2500);
+  }
+  function cleanSnapHandle(v){
+    v=String(v||'').trim().replace(/^https?:\/\/(www\.)?snapchat\.com\/add\//i,'').replace(/[?#].*$/,'').replace(/\/$/,'').replace(/^@/,'');
+    return /^[A-Za-z0-9._-]{1,30}$/.test(v)?v:'';
+  }
+  function saveSnapAsk(){
+    var a=snapAskFor,h=cleanSnapHandle($('saIn').value),err=$('saE'),btn=$('saGo');
+    if(!a)return;
+    if(!h){err.textContent='That does not look like a Snapchat handle. Paste just the username.';err.hidden=false;return}
+    btn.disabled=true;err.hidden=true;
+    postSocials(a,{snapchat:h}).then(function(){applySaved(a,'snapchat',h);$('saIn').value='';closeSnapAsk()})
+      .catch(function(){err.textContent='Could not save. Try again.';err.hidden=false})
+      .then(function(){btn.disabled=false});
+  }
 
   /* ---------- staff photo upload (Screenshot/Cover/Action) ---------- */
   async function fileToDataUrl(file){
