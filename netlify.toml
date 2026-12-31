@@ -33,6 +33,11 @@
   status = 200
 
 [[redirects]]
+  from = "/api/athlete-snap-added"
+  to = "https://main-stage-media.vercel.app/api/admin/athletes/snap-added"
+  status = 200
+
+[[redirects]]
   from = "/api/athlete-filters"
   to = "https://main-stage-media.vercel.app/api/admin/athletes/filters"
   status = 200
