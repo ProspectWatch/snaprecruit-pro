@@ -30,3 +30,11 @@ test('Snapchat is shown apart and saved only by its own button, never with the s
 });
 
 test('no em dashes in the page', () => { assert.doesNotMatch(html, /—/); });
+
+test('only the Screenshot and Commitment slots are scanned; an empty scan never hides lines waiting for a decision (CEO 2027-01-01)', () => {
+  assert.match(html, /var SCAN_SLOTS=\{screenshot:true,commitment:true\};/);
+  assert.match(html, /if\(SCAN_SLOTS\[slot\]\)scanScreenshotForHandles\(a,dataUrl\);/);
+  const show = html.slice(html.indexOf('function showScan'), html.indexOf('function scanScreenshotForHandles'));
+  assert.match(show, /if\(!diff\.length&&pendingScan&&pendingScan\.athlete===a&&pendingScan\.diff&&pendingScan\.diff\.length\)return;/);
+  assert.ok(show.indexOf('pendingScan.diff.length)return') < show.indexOf("$('scNotes').innerHTML"), 'the guard runs before the notes are replaced');
+});

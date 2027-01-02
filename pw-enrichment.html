@@ -1767,6 +1767,7 @@ import {render as renderClaimProfile, VERSION as CLAIM_DM_VERSION} from '/js/pw-
   // (same gate, warnings and audit as the HQ review). Nothing reaches the record without that approval. Class is
   // only shown for checking. Snapchat is read too, but never queued: its own Save writes it as before.
   var pendingScan=null;
+  var SCAN_SLOTS={screenshot:true,commitment:true};
   function scanLineHtml(d,i){
     return '<label class="scLine"><input type="checkbox" data-i="'+i+'" checked>'
       +'<span><b>'+esc(d.label)+'</b><span class="scNow">Now: '+esc(d.now==null||d.now===''?'Not on record':d.now)+'</span>'
@@ -1775,6 +1776,8 @@ import {render as renderClaimProfile, VERSION as CLAIM_DM_VERSION} from '/js/pw-
   function showScan(a,body){
     if(currentAthlete!==a)return; // detail sheet moved on; don't surface a stale result
     var diff=(body&&body.proposal&&body.proposal.diff)||[];
+    // A later scan that found nothing never replaces lines already waiting for approve or reject (CEO 2027-01-01).
+    if(!diff.length&&pendingScan&&pendingScan.athlete===a&&pendingScan.diff&&pendingScan.diff.length)return;
     var snap=(body&&body.snapchat)||'';
     if(snap&&String(a.snap_handle||'').toLowerCase()===snap)snap='';
     // CEO 2026-11-29: a different name never blocks the scan; one neutral line says what the screenshot shows.
@@ -1853,7 +1856,9 @@ import {render as renderClaimProfile, VERSION as CLAIM_DM_VERSION} from '/js/pw-
       return postJSON(API_PHOTO,{id:a.id,dataBase64:dataUrl,contentType:'image/jpeg',slot:slot}).then(function(r){
         a.photos=a.photos||{};a.photos[slot]=r.url;
         renderSheet();
-        scanScreenshotForHandles(a,dataUrl);
+        // CEO 2027-01-01: only the Screenshot and Commitment slots hold text to read. A cover or action photo
+        // has none, and its empty scan used to finish last and hide the good result from the screenshot.
+        if(SCAN_SLOTS[slot])scanScreenshotForHandles(a,dataUrl);
       });
     }).catch(function(err){
       alert((err&&err.message)||'Upload failed. Try again.');
